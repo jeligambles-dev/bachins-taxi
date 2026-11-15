@@ -45,7 +45,9 @@ def test_fleet_page_cards(tmp_path):
     h = read(tmp_path, "fleet.html")
     for name in ("Executive saloon", "Premium MPV", "8-seater van", "Minibus / coach"):
         assert name.replace("/", "/") in h
-    assert "Mercedes E-Class or similar" in h
+    assert "Ford Transit Custom" in h                 # example line shows when set
+    assert "Mercedes E-Class" not in h                # saloon has none by default
+    assert '<p class="tour-meta"></p>' not in h       # and an empty one renders nothing
     assert "index.html?vehicle=saloon#booking" in h
     assert "Book this vehicle" in h
     assert 'src="images/fleet-van.jpg?v=' in h

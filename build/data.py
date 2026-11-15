@@ -167,7 +167,7 @@ LONG_TRANSFERS = [("Galway", 300), ("Cork", 350)]
 # The fleet: four vehicle classes, all editable in /admin. Photos default to
 # images/fleet-<slug>.jpg. Fixed tour and airport prices are for the van.
 FLEET = [
-    dict(slug="saloon", name="Executive saloon", example="Mercedes E-Class or similar",
+    dict(slug="saloon", name="Executive saloon", example="",
          passengers=3, bags=3, price_note="Price confirmed when you enquire",
          features=["Air conditioning", "Room for 3 suitcases", "Door-to-door pickup"],
          desc="A comfortable saloon for solo travellers, couples and business trips."),
