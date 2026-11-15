@@ -19,9 +19,9 @@ def test_hero_slot_used(tmp_path):
     assert ".hero-bg{background-image:url('uploads/abc.jpg')}" in s
     assert '<link rel="preload" as="image" href="uploads/abc.jpg">' in s
     assert re.search(r'og:image" content="[^"]*uploads/abc\.jpg"', s)
-    assert '"image": "images/hero.jpg"' not in s
-    assert "images/hero.jpg" not in s.split("</head>")[0].replace(
-        "web-production-95242.up.railway.app/images/hero.jpg", "")
+    assert '"image": "images/hero-van.jpg"' not in s
+    assert "images/hero-van.jpg" not in s.split("</head>")[0].replace(
+        "web-production-95242.up.railway.app/images/hero-van.jpg", "")
     # sub-pages: og:image with the site URL prefix
     sub = (tmp_path / "tours/ring-of-kerry.html").read_text()
     assert re.search(r'og:image" content="https?://[^"]*/uploads/abc\.jpg"', sub)

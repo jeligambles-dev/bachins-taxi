@@ -367,7 +367,7 @@ def page(*, root, title, description, body, active="", path="", jsonld=None, ext
   <meta property="og:locale" content="en_IE">
   <meta property="og:title" content="{E(title)}">
   <meta property="og:description" content="{E(description)}">
-  <meta property="og:image" content="{photo_url('hero', root, 'images/hero.jpg')}">
+  <meta property="og:image" content="{photo_url('hero', root, 'images/hero-van.jpg')}">
   <meta name="twitter:card" content="summary_large_image">{canonical}
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%230a0a0a'/%3E%3Ctext x='32' y='42' font-family='Georgia,serif' font-size='26' font-weight='700' fill='%23c9a84c' text-anchor='middle'%3EBCH%3C/text%3E%3C/svg%3E">
   <link rel="apple-touch-icon" href="{photo_url('logo', root, 'images/logo-500.png', absolute=False)}">
@@ -702,7 +702,7 @@ def build_multi_day():
     crumbs = [("Home", "index.html"), ("Multi-day tours", None)]
     notes = "".join(f"\n          <li>{x}</li>" for x in T_lines("multi.notes"))
     body = page_hero(root, crumbs, T("multi.title"),
-                     f"{T('multi.lead_before')} {eur(MULTI_DAY_RATE)} {T('multi.lead_after')}", photo="images/hero.jpg") + f"""
+                     f"{T('multi.lead_before')} {eur(MULTI_DAY_RATE)} {T('multi.lead_after')}", photo="images/hero-van.jpg") + f"""
 
     <section class="section">
       <div class="wrap">
@@ -1025,7 +1025,7 @@ def build_fleet():
         f'      <p class="tours-note">{T("fleet.empty")}</p>'
     fleet_faq, fleet_ld = faq_block("fleet", 4, "fleet.faq_title")
     body = page_hero(root, [("Home", "index.html"), ("Fleet", None)],
-                     T("fleet.title"), T("fleet.lead"), photo="images/hero.jpg") + f"""
+                     T("fleet.title"), T("fleet.lead"), photo="images/hero-van.jpg") + f"""
 
     <section class="section">
       <div class="wrap">
@@ -1183,7 +1183,7 @@ def build_business():
     chauffeur = service_cards(root, "business", [
         ("c1", "images/band-airport.jpg", "Airport transfer", "", None),
         ("c2", None, corp, "", "clock"),
-        ("c3", "images/hero.jpg", corp, "", None),
+        ("c3", "images/hero-van.jpg", corp, "", None),
         ("c4", "images/photo-events.jpg", corp, "", None),
         ("c5", "images/photo-intercity.jpg", "Point-to-point", intercity, None),
     ], "business.book_button")
@@ -1485,7 +1485,7 @@ def apply_index_photos(s):
         s = re.sub(r'<meta property="og:image" content="[^"]*">',
                    lambda m: f'<meta property="og:image" content="{url}">', s, count=1)
         s = re.sub(r'"image": "[^"]*"', lambda m: f'"image": "{url}"', s, count=1)
-        s = s.replace('<link rel="preload" as="image" href="images/hero.jpg">',
+        s = s.replace('<link rel="preload" as="image" href="images/hero-van.jpg">',
                       f'<link rel="preload" as="image" href="{E(hero)}">')
         s = s.replace("</head>", f"  <style>.hero-bg{{background-image:url('{E(hero)}')}}</style>\n</head>", 1)
     if logo:
@@ -1678,11 +1678,11 @@ def build_index(out_dir):
     s = apply_index_photos(s)
     if SITE_URL:
         base = SITE_URL.rstrip("/")
-        s = s.replace('<meta property="og:image" content="images/hero.jpg">',
-                      f'<meta property="og:image" content="{base}/images/hero.jpg">')
+        s = s.replace('<meta property="og:image" content="images/hero-van.jpg">',
+                      f'<meta property="og:image" content="{base}/images/hero-van.jpg">')
         s = re.sub(r'\n  <link rel="canonical"[^>]*>', '', s)
         s = s.replace('<meta name="robots"', f'<link rel="canonical" href="{base}/">\n  <meta name="robots"', 1)
-        s = s.replace('"image": "images/hero.jpg"', f'"image": "{base}/images/hero.jpg"').replace('"logo": "images/logo.svg"', f'"logo": "{base}/images/logo.svg"')
+        s = s.replace('"image": "images/hero-van.jpg"', f'"image": "{base}/images/hero-van.jpg"').replace('"logo": "images/logo.svg"', f'"logo": "{base}/images/logo.svg"')
     s = replace_region(s, "modal", "  " + MODAL)
     s = replace_region(s, "fab", "  " + FAB)
     s = replace_region(s, "footer", footer("", is_index=True))

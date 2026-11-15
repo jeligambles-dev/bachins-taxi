@@ -246,7 +246,7 @@ body:has(.nav-links.open) { overflow: hidden; }
 .hero-bg {
   position: absolute; inset: 0; z-index: -1; overflow: hidden;
   background-color: var(--bg-alt);
-  background-image: url('../images/hero.jpg');
+  background-image: url('../images/hero-van.jpg');
   background-size: cover;
   background-position: 70% 40%;
 }
