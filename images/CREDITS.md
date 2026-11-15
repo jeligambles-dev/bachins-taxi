@@ -3,7 +3,7 @@ Photos from Unsplash (Unsplash License: free for commercial use, no attribution 
 - band-tours.jpg — https://unsplash.com/photos/nNfIwdHgCyI (Cliffs of Moher at sunset)
 - band-pub.jpg — https://unsplash.com/photos/8A4ZnQ9vxYg (live trad music, Temple Bar, Dublin)
 - band-golf.jpg — https://unsplash.com/photos/SiqlWDsfmng (clifftop golf links by the ocean; not in Ireland)
-- fleet-saloon.jpg — https://unsplash.com/photos/YYS-Otg-Y6c (Martin Katler; black Mercedes saloon)
+- fleet-saloon.jpg — BCH Group's own saloon taxi (owner photo, 2026-11-15)
 - photo-events.jpg — https://unsplash.com/photos/TfljWjE3iLo (formal gathering / gala dinner)
 - photo-crew.jpg — https://unsplash.com/photos/uUh9G7U81j8 (people walking through an airport, silhouettes)
 - photo-business.jpg — https://unsplash.com/photos/bMIlyKZHKMY (traveller with luggage at an airport window)
@@ -11,6 +11,6 @@ Photos from Unsplash (Unsplash License: free for commercial use, no attribution 
 - photo-commute.jpg — https://unsplash.com/photos/RUNldEO8f0s (empty road with a hill behind)
 
 Photos from Pexels (Pexels License: free for commercial use, no attribution required). Placeholders until the owner uploads photos of our own vehicles in /admin.
-- fleet-mpv.jpg — https://www.pexels.com/photo/17455633/ (black Mercedes V-Class, side door open)
+- fleet-mpv.jpg — BCH Group's own Ford Transit Custom taxi (same photo as fleet-van.jpg, owner request 2026-11-15)
 - fleet-van.jpg — BCH Group's own Ford Transit Custom taxi (owner photo, 2026-11-15)
 - fleet-minibus.jpg — https://www.pexels.com/photo/19871522/ (black 2023 Mercedes Sprinter; cropped)
