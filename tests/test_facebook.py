@@ -5,8 +5,8 @@ import build
 from content import default_content, merge
 from tests.conftest import csrf_of
 
-FB = "https://www.facebook.com/profile.php?id=61563981646974"
-FB_ESC = "https://www.facebook.com/profile.php?id=61563981646974"   # no & or quotes to escape
+FB = "https://www.facebook.com/bchgrouptaxi"
+FB_ESC = "https://www.facebook.com/bchgrouptaxi"   # no & or quotes to escape
 
 
 def _build(tmp_path, settings=None):
