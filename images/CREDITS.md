@@ -13,4 +13,4 @@ Photos from Unsplash (Unsplash License: free for commercial use, no attribution 
 Photos from Pexels (Pexels License: free for commercial use, no attribution required). Placeholders until the owner uploads photos of our own vehicles in /admin.
 - fleet-mpv.jpg — BCH Group's own Ford Transit Custom taxi (same photo as fleet-van.jpg, owner request 2026-11-15)
 - fleet-van.jpg — BCH Group's own Ford Transit Custom taxi (owner photo, 2026-11-15)
-- fleet-minibus.jpg — https://www.pexels.com/photo/19871522/ (black 2023 Mercedes Sprinter; cropped)
+- fleet-minibus.jpg — BCH Group's own minibus (owner photo, 2026-11-15)
