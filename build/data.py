@@ -171,7 +171,7 @@ FLEET = [
          passengers=3, bags=3, price_note="Price confirmed when you enquire",
          features=["Air conditioning", "Room for 3 suitcases", "Door-to-door pickup"],
          desc="A comfortable saloon for solo travellers, couples and business trips."),
-    dict(slug="mpv", name="Premium MPV", example="Mercedes V-Class or similar",
+    dict(slug="mpv", name="Premium MPV", example="",
          passengers=7, bags=6, price_note="Price confirmed when you enquire",
          features=["Air conditioning", "Space for luggage", "Good for families and small groups"],
          desc="More room for families, small teams and airport runs with luggage."),
