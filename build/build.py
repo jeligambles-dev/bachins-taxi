@@ -23,7 +23,7 @@ from urllib.parse import quote
 
 ROOT_DIR = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from data import AREAS      # noqa: E402
+from data import AREAS, SITE_URL as CANONICAL_URL  # noqa: E402
 from content import (KINDS, default_content, merge, price_label,  # noqa: E402
                      price_unit, resolve_redirect, _SLUG_RE)
 from posts import POSTS     # noqa: E402
@@ -106,7 +106,7 @@ def _configure(content):
     PHONE_DISPLAY = st["phone_display"]
     EMAIL = st["email"]
     WHATSAPP = "https://wa.me/" + st["whatsapp_number"]
-    SITE_URL = st["site_url"]
+    SITE_URL = CANONICAL_URL   # fixed: a stored settings copy must not pin an old host
     FACEBOOK = (st.get("facebook_url") or "").strip()
     MULTI_DAY_RATE = st["multi_day_rate"]
     EXTRA_HOUR_RATE = st["extra_hour_rate"]
@@ -1682,7 +1682,7 @@ def build_index(out_dir):
                       f'<meta property="og:image" content="{base}/images/hero-van.jpg">')
         s = re.sub(r'\n  <link rel="canonical"[^>]*>', '', s)
         s = s.replace('<meta name="robots"', f'<link rel="canonical" href="{base}/">\n  <meta name="robots"', 1)
-        s = s.replace('"image": "images/hero-van.jpg"', f'"image": "{base}/images/hero-van.jpg"').replace('"logo": "images/logo.svg"', f'"logo": "{base}/images/logo.svg"')
+        s = s.replace('"image": "images/hero-van.jpg"', f'"image": "{base}/images/hero-van.jpg"').replace('"logo": "images/logo-500.png"', f'"logo": "{base}/images/logo-500.png"')
     s = replace_region(s, "modal", "  " + MODAL)
     s = replace_region(s, "fab", "  " + FAB)
     s = replace_region(s, "footer", footer("", is_index=True))

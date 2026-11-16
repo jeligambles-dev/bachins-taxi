@@ -34,7 +34,7 @@ def _cache_control(rel: str, is_html: bool) -> str:
 
 def create_app(store, site_root, *, admin_password, secret_key, testing=False,
                google_maps_api_key=None, resend_api_key=None, bookings_to=None,
-               bookings_from=None):
+               bookings_from=None, canonical_host=None):
     # No app-wide static route; the admin blueprint serves server/static/
     # at /admin/static/.
     app = Flask(__name__, static_folder=None)
@@ -75,6 +75,16 @@ def create_app(store, site_root, *, admin_password, secret_key, testing=False,
             resp.headers["Cache-Control"] = "no-store"
             return resp
         return Response("Payload too large", status=413, mimetype="text/plain")
+
+    if canonical_host:
+        @app.before_request
+        def _canonical():
+            # Send every other host (e.g. the old *.up.railway.app address) to the
+            # real domain so Google indexes one site. /health stays for Railway.
+            if request.host != canonical_host and request.path != "/health":
+                qs = request.query_string.decode()
+                return redirect(f"https://{canonical_host}{request.path}" + (f"?{qs}" if qs else ""),
+                                code=301)
 
     @app.get("/health")
     def health():
@@ -139,4 +149,5 @@ def create_app_from_env():
                       google_maps_api_key=os.environ.get("GOOGLE_MAPS_API_KEY") or None,
                       resend_api_key=os.environ.get("RESEND_API_KEY") or None,
                       bookings_to=os.environ.get("BOOKINGS_TO") or None,
-                      bookings_from=os.environ.get("BOOKINGS_FROM") or None)
+                      bookings_from=os.environ.get("BOOKINGS_FROM") or None,
+                      canonical_host=os.environ.get("CANONICAL_HOST") or None)

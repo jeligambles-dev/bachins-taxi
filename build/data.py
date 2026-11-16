@@ -12,7 +12,7 @@ FACEBOOK = "https://www.facebook.com/bchgrouptaxi"
 
 # Leave empty until the site has a live domain (e.g. "https://www.bchtaxi.ie").
 # When set, the build adds canonical URLs and writes sitemap.xml.
-SITE_URL = "https://web-production-95242.up.railway.app"
+SITE_URL = "https://www.bchgroup.ie"
 
 # Rates used by the price calculator and multi-day tours.
 MULTI_DAY_RATE = 649   # per vehicle, per day
