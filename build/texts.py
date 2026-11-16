@@ -406,7 +406,8 @@ LEGAL = {
          "the accounting records the law requires. We do not use your details for marketing, and we never sell them."),
         ("Who else sees it",
          "We use a small number of services to run this website and our bookings:\n\n"
-         "FormSubmit delivers the forms on this website to our email inbox. "
+         "Requests sent through the forms on this website are stored in our booking system and emailed to us by Resend; "
+         "if you give an email address, Resend also sends you a confirmation copy. "
          "Address suggestions in the booking form come from Google Maps Platform or Photon (OpenStreetMap data, run by Komoot); "
          "the text you type in an address box is sent to them to find matching places. "
          "Fonts are loaded from Google Fonts, which sees your IP address when a page loads. "

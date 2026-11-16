@@ -45,19 +45,8 @@ def _mutator(form):
                           "(e.g. https://www.facebook.com/yourpage), or empty to hide it")
         if errors:
             raise ValidationError(errors)
-        out = {"settings": {**view["settings"], **vals}}
-        if vals["email"].lower() != (view["settings"].get("email") or "").lower():
-            out["flags"] = {**view.get("flags", {}), "email_unconfirmed": vals["email"]}
-        return out
+        return {"settings": {**view["settings"], **vals}}
     return mutate
-
-
-def banner_email(content):
-    """The address awaiting confirmation, or None."""
-    flag = content.get("flags", {}).get("email_unconfirmed")
-    if not flag:
-        return None
-    return flag if isinstance(flag, str) else content["settings"]["email"]
 
 
 @bp.route("/contact", methods=["GET", "POST"])
@@ -75,17 +64,5 @@ def contact():
     orig = {k: (request.form.get("o__" + k, c["settings"].get(k, ""))
                 if request.method == "POST" else c["settings"].get(k, ""))
             for k in FIELDS}
-    return render_template("admin/settings.html", vals=vals, orig=orig, errors=errors,
-                           email_unconfirmed=banner_email(c))
+    return render_template("admin/settings.html", vals=vals, orig=orig, errors=errors)
 
-
-@bp.post("/contact/confirm")
-@login_required
-def contact_confirm():
-    errors = publish(lambda v: {"flags": {k: x for k, x in v.get("flags", {}).items()
-                                          if k != "email_unconfirmed"}})
-    if errors:
-        flash_err(errors[0])
-    else:
-        flash_ok("Thanks. Booking email marked as confirmed.")
-    return redirect("/admin/")

@@ -1046,7 +1046,7 @@ def build_fleet():
 
 
 def enquiry_form(form_id, *, subject, subject_field, kind, fields, button_key, legal_key):
-    """A FormSubmit enquiry form (sent by js/main.js). `fields` is a list of
+    """An enquiry form (sent by js/main.js to /api/enquiry). `fields` is a list of
     (name, label, type, required, extra) with type text/email/tel/textarea/select."""
     dial = re.search(r'<select name="dial".*?</select>', MODAL, re.S).group(0)
     rows = []

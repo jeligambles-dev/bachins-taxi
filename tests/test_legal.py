@@ -38,7 +38,7 @@ def test_every_footer_links_terms_and_privacy(tmp_path):
 
 def test_privacy_names_the_services_that_see_data(tmp_path):
     privacy = (_build(tmp_path) / "privacy.html").read_text()
-    for name in ("FormSubmit", "Google", "Photon", "WhatsApp", "Railway", "Data Protection Commission"):
+    for name in ("Resend", "Google", "Photon", "WhatsApp", "Railway", "Data Protection Commission"):
         assert name in privacy, name
 
 

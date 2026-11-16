@@ -2,7 +2,6 @@
 {% block title %}Contact{% endblock %}
 {% block content %}
 <h1>Contact details</h1>
-{% include "admin/_email_banner.html" %}
 {% include "admin/_errors.html" %}
 <form method="post" action="/admin/contact" class="card">
   <input type="hidden" name="csrf" value="{{ csrf_token() }}">

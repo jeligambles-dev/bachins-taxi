@@ -115,46 +115,17 @@ def contact_form(**over):
     return d
 
 
-def test_email_change_sets_banner_and_config(app, logged_in):
+def test_email_change_updates_config_without_formsubmit_banner(app, logged_in):
+    """Bookings no longer go through FormSubmit, so there is nothing to confirm."""
     r = post(logged_in, "/admin/contact", contact_form(email="new@example.com"))
     assert r.status_code == 302
     c = app.extensions["publisher"].content()
     assert c["settings"]["email"] == "new@example.com"
-    assert c["flags"]["email_unconfirmed"] == "new@example.com"
+    assert "email_unconfirmed" not in c.get("flags", {})
     for url in ("/admin/", "/admin/contact"):
-        html = logged_in.get(url).get_data(as_text=True)
-        assert "Booking forms now send to new@example.com." in html
-        assert "<strong>Bookings will not arrive until you confirm it:</strong>" in html
-        assert "I've confirmed it" in html
+        assert "FormSubmit" not in logged_in.get(url).get_data(as_text=True)
     assert "new@example.com" in (app.extensions["publisher"].current_dir()
                                  / "js" / "config.js").read_text()
-
-
-def test_unchanged_email_sets_no_banner(app, logged_in):
-    pub = app.extensions["publisher"]
-    cur = pub.content()["settings"]
-    # phone-only edit: no flag
-    post(logged_in, "/admin/contact", contact_form(email=cur["email"], phone_display="087 111 2222"))
-    assert "email_unconfirmed" not in pub.content()["flags"]
-    # case-only change is not a change
-    post(logged_in, "/admin/contact", contact_form(email=cur["email"].upper()))
-    assert "email_unconfirmed" not in pub.content()["flags"]
-    # a real change sets it, and confirming clears it again
-    post(logged_in, "/admin/contact", contact_form(email="other@example.com"))
-    assert pub.content()["flags"]["email_unconfirmed"] == "other@example.com"
-    post(logged_in, "/admin/contact/confirm", {})
-    assert "email_unconfirmed" not in pub.content()["flags"]
-    # saving other fields with the (now current) email keeps it clear
-    post(logged_in, "/admin/contact", contact_form(email="other@example.com", phone_display="1 2 3 4 5 6 7"))
-    assert "email_unconfirmed" not in pub.content()["flags"]
-
-
-def test_confirm_clears_banner(app, logged_in):
-    post(logged_in, "/admin/contact", contact_form(email="new@example.com"))
-    r = post(logged_in, "/admin/contact/confirm", {})
-    assert r.status_code == 302 and r.headers["Location"] == "/admin/"
-    assert "email_unconfirmed" not in app.extensions["publisher"].content()["flags"]
-    assert b"email-unconfirmed" not in logged_in.get("/admin/").data
 
 
 def test_contact_validation(app, store, logged_in):
@@ -166,8 +137,8 @@ def test_contact_validation(app, store, logged_in):
     assert store.load() == before
 
 
-def test_confirm_requires_login_and_csrf(client, logged_in):
-    assert client.post("/admin/contact/confirm").status_code == 400
+def test_booking_delete_requires_csrf(client, logged_in):
+    assert client.post("/admin/bookings/1/delete").status_code == 400
 
 
 def test_text_override_and_reset(app, logged_in):

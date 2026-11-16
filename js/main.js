@@ -42,7 +42,8 @@ if (tabs.length) {
 // ── Booking forms ──
 // Contact details come from js/config.js (generated per build); tolerate it missing.
 const CFG = window.BCH || {};
-const FORM_ENDPOINT = 'https://formsubmit.co/ajax/' + (CFG.email || '');
+// Our own server saves the request and emails it (server/bookings.py).
+const FORM_ENDPOINT = '/api/enquiry';
 const WHATSAPP = 'https://wa.me/' + (CFG.waNumber || '') + '?text=';
 const MAX_PAX = Number(CFG.maxPax) || 8;
 const form = document.getElementById('contact-form');
@@ -105,15 +106,14 @@ async function sendEmail(f, statusEl, btn, subject, extra) {
   label.textContent = 'Sending…';
   setStatus(statusEl, '');
   try {
-    const body = Object.fromEntries([...(extra || []), ...collect(f)]);
-    Object.assign(body, { _subject: subject(), _template: 'table', _captcha: 'false' });
+    const body = { subject: subject(), fields: [...(extra || []), ...collect(f)], _honey: '' };
     const res = await fetch(FORM_ENDPOINT, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
       body: JSON.stringify(body)
     });
     const out = await res.json().catch(() => ({}));
-    if (!res.ok || String(out.success) !== 'true') throw new Error(out.message || 'Request failed');
+    if (!res.ok || out.success !== true) throw new Error(out.error || 'Request failed');
     f.reset();
     f.querySelectorAll('.stepper').forEach(syncStepper);
     setStatus(statusEl, "Thanks! Your request has been sent. We'll be in touch shortly.", 'ok');

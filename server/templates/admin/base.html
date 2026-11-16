@@ -14,6 +14,7 @@
     <summary><span class="brand">BCH Group admin</span><span class="menu">Menu</span></summary>
     <nav>
       <a href="/admin/"{% if request.path in ('/admin','/admin/') %} aria-current="page"{% endif %}>Dashboard</a>
+      <a href="/admin/bookings"{% if request.path.startswith('/admin/bookings') %} aria-current="page"{% endif %}>Bookings</a>
       <a href="/admin/prices"{% if request.path.startswith('/admin/prices') %} aria-current="page"{% endif %}>Prices</a>
       <a href="/admin/tours"{% if request.path.startswith('/admin/tours') %} aria-current="page"{% endif %}>Tours</a>
       <a href="/admin/multi-day"{% if request.path.startswith('/admin/multi-day') %} aria-current="page"{% endif %}>Multi-day</a>

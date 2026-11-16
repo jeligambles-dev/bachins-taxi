@@ -142,18 +142,6 @@ def test_admin_static_served_and_app_static_not(client):
     assert client.get("/admin/static/../app.py").status_code == 404
 
 
-def test_dashboard_email_banner(app, logged_in):
-    assert b"email-unconfirmed" not in logged_in.get("/admin/").data
-    pub = app.extensions["publisher"]
-    orig = pub.content
-    def content():
-        c = orig()
-        c["flags"] = {**c.get("flags", {}), "email_unconfirmed": True}
-        return c
-    pub.content = content
-    assert b"email-unconfirmed" in logged_in.get("/admin/").data
-
-
 def test_limiter_atomic_under_parallel_burst(app):
     import threading
     lim = app.extensions["admin_limiter"]
