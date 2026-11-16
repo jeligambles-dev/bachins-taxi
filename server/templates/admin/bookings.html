@@ -9,11 +9,7 @@
   {% if e.warning %}<p class="badge off">{{ e.warning }}</p>{% endif %}
   <table class="booking">
     {% for f in e.fields %}
-    <tr><th>{{ f[0] }}</th><td>
-      {% if f[0] == 'Email' and e.reply_to %}<a href="mailto:{{ e.reply_to }}">{{ f[1] }}</a>
-      {% elif f[0] == 'Phone' %}<a href="tel:{{ f[1] | replace(' ', '') }}">{{ f[1] }}</a>
-      {% else %}{{ f[1] }}{% endif %}
-    </td></tr>
+    <tr><th>{{ f[0] }}</th><td>{%- if f[0] == 'Email' and e.reply_to -%}<a href="mailto:{{ e.reply_to }}">{{ f[1] }}</a>{%- elif f[0] == 'Phone' -%}<a href="tel:{{ f[1] | replace(' ', '') }}">{{ f[1] }}</a>{%- else -%}{{ f[1] }}{%- endif -%}</td></tr>
     {% endfor %}
   </table>
   <details class="delete">

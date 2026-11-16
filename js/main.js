@@ -106,7 +106,11 @@ async function sendEmail(f, statusEl, btn, subject, extra) {
   label.textContent = 'Sending…';
   setStatus(statusEl, '');
   try {
-    const body = { subject: subject(), fields: [...(extra || []), ...collect(f)], _honey: '' };
+    // The server accepts only [label, text] pairs: drop empty values, stringify the rest.
+    const fields = [...(extra || []), ...collect(f)]
+      .filter(([, v]) => v !== null && v !== undefined && String(v).trim() !== '')
+      .map(([k, v]) => [String(k), String(v)]);
+    const body = { subject: subject(), fields, _honey: '' };
     const res = await fetch(FORM_ENDPOINT, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
