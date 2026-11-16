@@ -328,6 +328,18 @@ TEXTS = {
 # ── Company details and legal pages ──────────────────────────────────────────
 # Company details are blank until the owner fills them in; each one shows in
 # the footer (and on the legal pages) only once it is set.
+_EMAIL = "Booking emails"
+# The confirmation email a customer gets after sending a booking form
+# (server/bookings.py). [phone] and [email] become the Contact details.
+TEXTS.update({
+    "email.subject": (_EMAIL, "Confirmation email: subject", "We've received your request – BCH Group"),
+    "email.intro": (_EMAIL, "Confirmation email: message at the top",
+                    "Thanks for your request. We've received it and will be in touch shortly to confirm. "
+                    "If anything changes, call us on [phone]."),
+    "email.request_heading": (_EMAIL, "Confirmation email: heading above their details", "Your request"),
+    "email.signoff": (_EMAIL, "Confirmation email: sign-off at the bottom", "Kind regards,\nBCH Group"),
+})
+
 _COMPANY = "Company details (footer)"
 TEXTS.update({
     "company.legal_name": (_COMPANY, "Registered business name (e.g. BCH Group Ltd)", ""),

@@ -222,3 +222,56 @@ def test_confirmation_failure_does_not_affect_status(client, app):
     app.extensions["mailer"] = flaky
     assert post(client, GOOD).status_code == 200
     assert app.extensions["store"].list_enquiries()[0]["email_status"] == "sent"
+
+
+# ── Editable confirmation wording + logo ─────────────────────────────────────
+
+def test_confirmation_texts_registered():
+    import texts
+    d = texts.all_text_defaults()
+    for key in ("email.subject", "email.intro", "email.request_heading", "email.signoff"):
+        assert d[key]["group"] == "Booking emails", key
+        assert d[key]["default"].strip(), key
+
+
+def _with_texts(app, overrides):
+    pub = app.extensions["publisher"]
+    orig = pub.content
+    def content():
+        c = orig()
+        c["texts"] = {**c.get("texts", {}), **overrides}
+        return c
+    pub.content = content
+
+
+def test_confirmation_uses_owner_wording(client, app, sent):
+    _with_texts(app, {"email.subject": "Thanks from <BCH>",
+                      "email.intro": "Hello!\n\nRing [phone] or write to [email] & we'll help.",
+                      "email.request_heading": "Your trip",
+                      "email.signoff": "Cheers,\nThe BCH team"})
+    post(client, GOOD)
+    customer = sent[1]
+    s = app.extensions["publisher"].content()["settings"]
+    assert customer["subject"] == "Thanks from <BCH>"
+    h, t = customer["html"], customer["text"]
+    assert "<p>Hello!</p>" in h.replace(' style="font:15px/1.5 sans-serif;margin:0 0 12px"', "")
+    assert f"Ring {s['phone_display']} or write to {s['email']} &amp; we'll help." in h
+    assert "Your trip" in h and "Cheers,<br>The BCH team" in h
+    assert "&lt;BCH&gt;" not in t and "Hello!\n\nRing " in t and "Cheers,\nThe BCH team" in t
+    assert "[phone]" not in t + h and "[email]" not in t + h
+
+
+def test_confirmation_default_wording(client, app, sent):
+    post(client, GOOD)
+    customer = sent[1]
+    phone = app.extensions["publisher"].content()["settings"]["phone_display"]
+    assert customer["subject"] == "We've received your request – BCH Group"
+    assert f"call us on {phone}" in customer["text"]
+
+
+def test_confirmation_has_logo_on_top(client, app, sent):
+    post(client, GOOD, base_url="https://www.bchgroup.ie")
+    h = sent[1]["html"]
+    assert '<img src="https://www.bchgroup.ie/images/logo.png"' in h
+    assert 'alt="BCH Group"' in h
+    assert h.index("logo.png") < h.index("Airport transfer")

@@ -108,18 +108,46 @@ def owner_message(subject, fields, to, reply_to):
     return msg
 
 
-def customer_message(fields, customer, owner_to, settings):
+P = 'style="font:15px/1.5 sans-serif;margin:0 0 12px"'
+
+
+def _wording(content, key):
+    """The owner's text for `key` (admin > Text > Booking emails), else the default."""
+    from texts import TEXTS
+    v = content.get("texts", {}).get(key)
+    return v if isinstance(v, str) and v.strip() else TEXTS[key][2]
+
+
+def _fill(text, settings):
     phone = settings.get("phone_display") or settings.get("phone") or ""
-    call = f" If anything changes, call us on {phone}." if phone else ""
-    intro = ("Thanks for your request. We've received it and will be in touch shortly "
-             f"to confirm.{call}")
+    return text.replace("[phone]", phone).replace("[email]", settings.get("email") or "")
+
+
+def _paras(text):
+    """Blank-line separated paragraphs as escaped <p>s; single newlines become <br>."""
+    out = []
+    for block in text.replace("\r\n", "\n").split("\n\n"):
+        if block.strip():
+            out.append(f"<p {P}>" + "<br>".join(html.escape(x, quote=False) for x in block.strip().split("\n")) + "</p>")
+    return "".join(out)
+
+
+def customer_message(fields, customer, owner_to, content, logo_url):
+    settings = content.get("settings", {})
+    w = {k: _fill(_wording(content, "email." + k), settings)
+         for k in ("subject", "intro", "request_heading", "signoff")}
+    header = (f'<div style="background:#0b0b0c;padding:20px 24px;border-radius:8px 8px 0 0">'
+              f'<img src="{html.escape(logo_url)}" alt="BCH Group" width="180" '
+              f'style="display:block;width:180px;max-width:60%;height:auto;border:0"></div>')
+    body = (_paras(w["intro"])
+            + f'<p {P}><strong>{html.escape(w["request_heading"], quote=False)}</strong></p>'
+            + _table(fields)
+            + '<div style="height:16px"></div>' + _paras(w["signoff"]))
     msg = {"to": [customer],
-           "subject": "We've received your request – BCH Group",
-           "text": f"{intro}\n\nYour request:\n{_lines(fields)}\n\nBCH Group",
-           "html": f'<p style="font:15px sans-serif">{html.escape(intro)}</p>'
-                   '<p style="font:15px sans-serif"><strong>Your request</strong></p>'
-                   + _table(fields)
-                   + '<p style="font:15px sans-serif">BCH Group</p>'}
+           "subject": " ".join(w["subject"].split()),
+           "text": f'{w["intro"]}\n\n{w["request_heading"]}:\n{_lines(fields)}\n\n{w["signoff"]}',
+           "html": '<div style="max-width:600px;margin:0 auto;color:#1a1a1a">' + header
+                   + f'<div style="padding:24px;background:#ffffff;border:1px solid #e5e5e5;border-top:0;border-radius:0 0 8px 8px">{body}</div></div>'}
     if owner_to:
         msg["reply_to"] = owner_to[0]
     return msg
@@ -164,9 +192,10 @@ def enquiry():
             log.exception("booking email to owner failed (enquiry %s)", eid)
             status = "failed"
         if customer:
-            settings = current_app.extensions["publisher"].content().get("settings", {})
+            content = current_app.extensions["publisher"].content()
+            logo = request.url_root.rstrip("/") + "/images/logo.png"
             try:
-                mailer(customer_message(fields, customer, to, settings))
+                mailer(customer_message(fields, customer, to, content, logo))
             except Exception:
                 log.warning("confirmation email to customer failed (enquiry %s)", eid)
     store.set_enquiry_email_status(eid, status)
