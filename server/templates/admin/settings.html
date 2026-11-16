@@ -5,7 +5,7 @@
 {% include "admin/_errors.html" %}
 <form method="post" action="/admin/contact" class="card">
   <input type="hidden" name="csrf" value="{{ csrf_token() }}">
-  {% for k in ("phone", "phone_display", "email", "whatsapp_number", "facebook_url") %}<input type="hidden" name="o__{{ k }}" value="{{ orig[k] }}">
+  {% for k in ("phone", "phone_display", "email", "whatsapp_number", "facebook_url", "google_review_url") %}<input type="hidden" name="o__{{ k }}" value="{{ orig[k] }}">
   {% endfor %}  <label for="phone">Phone number</label>
   <input id="phone" name="phone" type="tel" value="{{ vals.phone }}" maxlength="200">
   <label for="phone_display">Phone number as shown on the site</label>
@@ -18,6 +18,9 @@
   <label for="facebook_url">Facebook page</label>
   <input id="facebook_url" name="facebook_url" type="url" value="{{ vals.facebook_url }}" maxlength="200">
   <p class="hint">The full link, e.g. https://www.facebook.com/yourpage. Leave empty to hide it.</p>
+  <label for="google_review_url">Google review link</label>
+  <input id="google_review_url" name="google_review_url" type="url" value="{{ vals.google_review_url }}" maxlength="300">
+  <p class="hint">In your Google Business Profile, click <em>Ask for reviews</em> and copy the link. It adds a "Review us on Google" button to the website. Leave empty to hide it.</p>
   <button type="submit" class="btn">Save contact details</button>
 </form>
 {% endblock %}

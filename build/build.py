@@ -55,7 +55,7 @@ TEMPLATE_INDEX = Path(__file__).resolve().parent / "templates" / "index.html"
 
 # Module-level context, (re)bound by build_site() via _configure(). Every
 # builder below reads these names.
-PHONE = PHONE_DISPLAY = EMAIL = WHATSAPP = SITE_URL = FACEBOOK = ""
+PHONE = PHONE_DISPLAY = EMAIL = WHATSAPP = SITE_URL = FACEBOOK = GOOGLE_REVIEW = ""
 MULTI_DAY_RATE = EXTRA_HOUR_RATE = MAX_PASSENGERS = 0
 CONFIG_JS = CONFIG_VER = ""   # js/config.js text and its cache-busting hash
 TOURS = []          # every tour, published or hidden
@@ -95,7 +95,7 @@ def published(kind=None):
 
 
 def _configure(content):
-    global PHONE, PHONE_DISPLAY, EMAIL, WHATSAPP, SITE_URL, FACEBOOK
+    global PHONE, PHONE_DISPLAY, EMAIL, WHATSAPP, SITE_URL, FACEBOOK, GOOGLE_REVIEW
     global MULTI_DAY_RATE, EXTRA_HOUR_RATE, MAX_PASSENGERS
     global TOURS, TOUR_BY_SLUG, MULTI_DAY, AIRPORT_FARES, LONG_TRANSFERS
     global MODAL, FAB, CONFIG_JS, CONFIG_VER, REDIRECTS, SLOT_PHOTO, TOUR_PHOTO
@@ -108,6 +108,7 @@ def _configure(content):
     WHATSAPP = "https://wa.me/" + st["whatsapp_number"]
     SITE_URL = CANONICAL_URL   # fixed: a stored settings copy must not pin an old host
     FACEBOOK = (st.get("facebook_url") or "").strip()
+    GOOGLE_REVIEW = (st.get("google_review_url") or "").strip()
     MULTI_DAY_RATE = st["multi_day_rate"]
     EXTRA_HOUR_RATE = st["extra_hour_rate"]
     MAX_PASSENGERS = st["max_passengers"]
@@ -287,6 +288,15 @@ def facebook_item(cls="", indent="          "):
     return f'\n{indent}<li><a{c} href="{E(FACEBOOK)}" target="_blank" rel="noopener">Facebook</a></li>'
 
 
+def review_item(cls="", indent="          "):
+    """A list item with the "Review us on Google" link, or "" when none is set."""
+    if not GOOGLE_REVIEW:
+        return ""
+    c = f"{cls} review-link".strip()
+    return (f'\n{indent}<li><a class="{c}" href="{E(GOOGLE_REVIEW)}" target="_blank" '
+            f'rel="noopener">Review us on Google</a></li>')
+
+
 def footer(root, is_index=False):
     home = "#" if is_index else root + "index.html"
     return f"""  <footer class="site-footer">
@@ -329,7 +339,7 @@ def footer(root, is_index=False):
         <ul class="footer-contact">
           <li><a href="tel:{E(PHONE)}">{E(PHONE_DISPLAY)}</a></li>
           <li><a href="{E(WHATSAPP)}" target="_blank" rel="noopener">WhatsApp</a></li>
-          <li><a href="mailto:{E(EMAIL)}">{E(EMAIL)}</a></li>{facebook_item()}
+          <li><a href="mailto:{E(EMAIL)}">{E(EMAIL)}</a></li>{facebook_item()}{review_item()}
         </ul>
       </div>
     </div>
@@ -1393,7 +1403,7 @@ def build_help():
           <ul class="help-contact">
             <li><a class="btn btn-primary" href="tel:{E(PHONE)}">Call {E(PHONE_DISPLAY)}</a></li>
             <li><a class="btn btn-quiet" href="{E(WHATSAPP)}" target="_blank" rel="noopener">WhatsApp</a></li>
-            <li><a class="btn btn-quiet" href="mailto:{E(EMAIL)}">{E(EMAIL)}</a></li>{facebook_item("btn btn-quiet", "            ")}
+            <li><a class="btn btn-quiet" href="mailto:{E(EMAIL)}">{E(EMAIL)}</a></li>{facebook_item("btn btn-quiet", "            ")}{review_item("btn btn-quiet", "            ")}
           </ul>
           <h2 class="h-gap">{T("help.changes_title")}</h2>
           <p>{T("help.changes_text")}</p>
