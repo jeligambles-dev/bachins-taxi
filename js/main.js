@@ -134,7 +134,20 @@ function sendWhatsApp(f, statusEl, intro, extra) {
   if (!validate(f, statusEl)) return;
   const lines = [intro, ...[...(extra || []), ...collect(f)].map(([k, v]) => k + ': ' + v)];
   setStatus(statusEl, '');
-  window.open(WHATSAPP + encodeURIComponent(lines.join('\n')), '_blank', 'noopener');
+  openWhatsApp(WHATSAPP + encodeURIComponent(lines.join('\n')));
+}
+
+// Phones (and in-app browsers like Facebook's, which block new tabs) go straight
+// to WhatsApp in this tab; desktops get a new tab, or this tab if it was blocked.
+// No 'noopener' feature: with it window.open returns null even on success, so a
+// blocked popup couldn't be detected.
+function openWhatsApp(url) {
+  const touch = window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
+  if (!touch) {
+    const w = window.open(url, '_blank');
+    if (w) { try { w.opener = null; } catch (e) { /* cross-origin already */ } return; }
+  }
+  window.location.href = url;
 }
 
 // Steppers. Passenger counters (adults/children/passengers) share the van's seats (CFG.maxPax).
