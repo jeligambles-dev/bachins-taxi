@@ -75,6 +75,9 @@
   <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Instrument+Serif&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="css/style.css">
   <link rel="stylesheet" href="css/pages.css">
+<!-- @intro-head -->
+  <script>try{if(!matchMedia('(prefers-reduced-motion: reduce)').matches&&!sessionStorage.getItem('bchIntro')&&!location.hash&&scrollY<10)document.documentElement.classList.add('has-intro')}catch(e){}</script>
+<!-- /@intro-head -->
 </head>
 <body class="home">
 
@@ -86,7 +89,14 @@
   <!-- Hero: photo frame with the booking card -->
   <section class="hero">
     <div class="hero-frame">
-      <div class="hero-bg" aria-hidden="true"></div>
+      <div class="hero-bg" aria-hidden="true">
+<!-- @intro -->
+        <!-- Opening film (first visit per session): the taxi drives in and stops where the hero photo begins -->
+        <video class="intro-video" muted playsinline preload="auto" poster="images/intro/intro-poster.jpg"
+               data-wide="images/intro/intro-wide.mp4" data-tall="images/intro/intro-tall.mp4"></video>
+        <div class="intro-ui"><span class="intro-skip">Skip</span><div class="intro-bar"><i></i></div></div>
+<!-- /@intro -->
+      </div>
       <div class="hero-inner">
         <div class="hero-intro">
           <p class="hero-eyebrow"><!-- @t:home.hero_eyebrow -->Private transport · Ireland<!-- /@t:home.hero_eyebrow --></p>

@@ -126,3 +126,19 @@ def test_script_breakout_escaped(tmp_path):
     for p in tmp_path.rglob("*.html"):
         assert "</script><i>" not in p.read_text(), p
     assert "\\u003c/script" in (tmp_path / "price-calculator.html").read_text()
+
+
+def test_intro_film_on_default_hero(tmp_path):
+    build.build_site(default_content(), tmp_path)
+    s = (tmp_path / "index.html").read_text()
+    assert "intro-video" in s and "images/intro/intro-wide.mp4" in s
+    assert "classList.add('has-intro')" in s.split("</head>")[0]
+
+
+def test_intro_film_dropped_with_owner_hero(tmp_path):
+    # The film ends on the default hero photo, so an uploaded hero switches it off.
+    c = merge(default_content(), {"photo_slots": {"hero": "p1"}})
+    c["_photos"] = {"p1": "uploads/abc.jpg"}
+    _build_with_uploads(tmp_path, c, ["uploads/abc.jpg"])
+    s = (tmp_path / "index.html").read_text()
+    assert "intro-video" not in s and "has-intro" not in s

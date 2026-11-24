@@ -1656,6 +1656,10 @@ def teasers():
 def build_index(out_dir):
     s = texts.dyn_template(TEMPLATE_INDEX.read_text())
     s = replace_region(s, "nav", nav("", is_index=True, active="personal"))
+    if SLOT_PHOTO.get("hero"):
+        # The opening film ends on the default hero photo; with the owner's own photo it would jump.
+        s = replace_region(s, "intro-head", "")
+        s = replace_region(s, "intro", "")
     s = replace_region(s, "vehicle-field", vehicle_field())
     s = replace_region(s, "fleet-strip", fleet_showcase())
     s = replace_region(s, "teasers", teasers())

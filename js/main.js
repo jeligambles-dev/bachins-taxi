@@ -1,3 +1,60 @@
+// Opening film (homepage, first visit per session). <html class="has-intro"> is set in
+// <head>. The film plays inside the hero while it fills the screen; then the hero
+// shrinks to its usual height and the page comes in. The last frame is the hero
+// photo, so after a full play the film stays as the background. Any click, key or
+// scroll skips it, and it never waits long on a slow connection.
+(() => {
+  const root = document.documentElement;
+  const v = document.querySelector('.intro-video');
+  if (!v || !root.classList.contains('has-intro')) {
+    root.classList.remove('has-intro');
+    v?.parentNode.querySelector('.intro-ui')?.remove();
+    v?.remove();
+    return;
+  }
+  const frame = v.closest('.hero-frame');
+  const bar = frame.querySelector('.intro-bar i');
+  const tall = matchMedia('(max-aspect-ratio: 1/1)').matches;
+  v.classList.toggle('is-tall', tall);
+  v.src = tall ? v.dataset.tall : v.dataset.wide;
+  const events = ['pointerdown', 'keydown', 'wheel', 'touchstart'];
+  let done = false;
+  const finish = () => {
+    if (done) return;
+    done = true;
+    events.forEach((t) => removeEventListener(t, finish));
+    try { sessionStorage.setItem('bchIntro', '1'); } catch (e) { /* private mode */ }
+    const played = v.ended || (v.duration && v.currentTime >= v.duration - 0.15);
+    if (played) root.classList.add('intro-kept');   // keep the last frame as the hero
+    else { v.pause(); v.classList.add('is-hidden'); }  // skipped: fade to the hero photo
+    // shrink the hero from full screen to its natural height
+    const full = frame.offsetHeight;
+    frame.style.minHeight = '0px';
+    const natural = frame.offsetHeight;
+    frame.style.minHeight = full + 'px';
+    void frame.offsetHeight;
+    frame.style.transition = 'min-height 1s cubic-bezier(.65,0,.35,1)';
+    frame.style.minHeight = natural + 'px';
+    root.classList.add('intro-done');
+    setTimeout(() => {
+      root.classList.remove('has-intro');
+      frame.style.transition = '';
+      frame.style.minHeight = '';
+      frame.querySelector('.intro-ui')?.remove();
+      if (!played) v.remove();
+    }, 2000);
+  };
+  events.forEach((t) => addEventListener(t, finish, { passive: true }));
+  v.addEventListener('timeupdate', () => { if (v.duration) bar.style.transform = `scaleX(${v.currentTime / v.duration})`; });
+  v.addEventListener('ended', finish);
+  v.addEventListener('error', finish);
+  const slow = setTimeout(finish, 2500);                // not playing yet: don't make anyone wait
+  v.addEventListener('playing', () => clearTimeout(slow), { once: true });
+  setTimeout(finish, 8000);                             // hard cap
+  const go = v.play();
+  if (go && go.catch) go.catch(finish);                 // autoplay refused (e.g. iPhone Low Power Mode)
+})();
+
 // Mobile menu
 const navToggle = document.querySelector('.nav-toggle');
 const navLinks = document.querySelector('.nav-links');

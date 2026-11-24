@@ -858,3 +858,50 @@ body.modal-open { overflow: hidden; }
   .showcase-item { grid-template-columns: 1.5fr 1fr; gap: 48px; }
   .showcase-tabs { grid-auto-flow: row; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); overflow: visible; }
 }
+
+/* ── Opening film (homepage, first visit per session) ─────────────────────
+   <html class="has-intro"> is set in <head> before first paint. The film plays inside
+   .hero-bg while the hero fills the screen; main.js then shrinks the hero to its usual
+   height and the page comes in. The film's last frame is the hero photo, so it simply
+   stays as the background. If the script never runs, the failsafe animations reveal
+   the page after 9 seconds. */
+.intro-video, .intro-ui { display: none; }
+.has-intro .intro-video, .intro-kept .intro-video {
+  display: block; position: absolute; inset: 0; width: 100%; height: 100%;
+  object-fit: cover; object-position: 70% 40%; transition: opacity .6s ease;
+}
+.intro-video.is-tall { object-position: 50% 45%; }
+.intro-video.is-hidden { opacity: 0; }
+.has-intro .hero-frame { min-height: 100vh; min-height: 100svh; }
+.hero-bg::after { transition: opacity .6s ease; }
+.has-intro:not(.intro-done) .hero-bg::after { opacity: 0; }
+.has-intro:not(.intro-done) body { overflow: hidden; }
+.has-intro:not(.intro-done) .hero-inner { pointer-events: none; }
+.has-intro:not(.intro-done) .intro-ui { display: block; }
+.intro-ui { position: absolute; inset: 0; }
+.intro-bar { position: absolute; left: 0; right: 0; bottom: 0; height: 2px; background: rgba(255,255,255,.14); }
+.intro-bar i { display: block; height: 100%; background: var(--taxi); transform: scaleX(0); transform-origin: 0 50%; box-shadow: 0 0 12px var(--taxi); }
+.intro-skip {
+  position: absolute; right: 20px; bottom: 22px; padding: 7px 16px; border-radius: 999px;
+  font: 500 .8rem var(--font-body); letter-spacing: .02em; color: rgba(255,255,255,.88);
+  background: rgba(11,11,12,.35); border: 1px solid rgba(255,255,255,.25);
+  backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
+}
+.has-intro .site-nav, .has-intro .hero-intro > *, .has-intro .booking-card, .has-intro .whatsapp-fab {
+  opacity: 0; animation: intro-failsafe-in .6s 9s forwards;
+}
+.has-intro .intro-ui { animation: intro-failsafe-out .3s 9s forwards; }
+.has-intro .hero-frame { animation: intro-failsafe-height 0s 9s forwards; }
+.intro-done .site-nav { animation: intro-down .9s cubic-bezier(.2,.7,.2,1) .3s both; }
+.intro-done .hero-intro > * { animation: intro-blur 1.1s cubic-bezier(.2,.7,.2,1) both; }
+.intro-done .hero-intro > :nth-child(1) { animation-delay: .45s; }
+.intro-done .hero-intro > :nth-child(2) { animation-delay: .6s; }
+.intro-done .hero-intro > :nth-child(3) { animation-delay: .8s; }
+.intro-done .booking-card { animation: intro-up 1s cubic-bezier(.2,.7,.2,1) .95s both; }
+.intro-done .whatsapp-fab { animation: intro-failsafe-in .5s 1.4s both; }
+@keyframes intro-blur { from { opacity: 0; filter: blur(14px); transform: translateY(14px); } to { opacity: 1; filter: none; transform: none; } }
+@keyframes intro-down { from { opacity: 0; transform: translateY(-100%); } to { opacity: 1; transform: none; } }
+@keyframes intro-up { from { opacity: 0; transform: translateY(40px); } to { opacity: 1; transform: none; } }
+@keyframes intro-failsafe-in { to { opacity: 1; } }
+@keyframes intro-failsafe-out { to { opacity: 0; visibility: hidden; } }
+@keyframes intro-failsafe-height { to { min-height: 0; } }
