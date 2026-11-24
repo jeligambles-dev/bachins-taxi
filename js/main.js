@@ -25,7 +25,7 @@
     events.forEach((t) => removeEventListener(t, finish));
     try { sessionStorage.setItem('bchIntro', '1'); } catch (e) { /* private mode */ }
     const played = v.ended || (v.duration && v.currentTime >= v.duration - 0.15);
-    if (played) root.classList.add('intro-kept');   // keep the last frame as the hero
+    if (played) root.classList.add('intro-kept');   // hold the last frame while the hero settles
     else { v.pause(); v.classList.add('is-hidden'); }  // skipped: fade to the hero photo
     // shrink the hero from full screen to its natural height
     const full = frame.offsetHeight;
@@ -36,13 +36,15 @@
     frame.style.transition = 'min-height 1s cubic-bezier(.65,0,.35,1)';
     frame.style.minHeight = natural + 'px';
     root.classList.add('intro-done');
+    // once the hero has settled, cross-fade the film's last frame into the sharper photo
+    if (played) setTimeout(() => v.classList.add('is-hidden'), 1100);
     setTimeout(() => {
-      root.classList.remove('has-intro');
+      root.classList.remove('has-intro', 'intro-kept');
       frame.style.transition = '';
       frame.style.minHeight = '';
       frame.querySelector('.intro-ui')?.remove();
-      if (!played) v.remove();
-    }, 2000);
+      v.remove();
+    }, 2200);
   };
   events.forEach((t) => addEventListener(t, finish, { passive: true }));
   v.addEventListener('timeupdate', () => { if (v.duration) bar.style.transform = `scaleX(${v.currentTime / v.duration})`; });
