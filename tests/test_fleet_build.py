@@ -119,18 +119,18 @@ def test_booking_card_vehicle_choice(tmp_path):
     assert "This vehicle takes up to" not in h   # hint text lives in main.js
 
 
-def test_homepage_strip_teasers_and_four_faqs(tmp_path):
+def test_homepage_strip_teasers_and_no_faq(tmp_path):
     _build(tmp_path)
     h = read(tmp_path, "index.html")
     strip = h[h.index('id="fleet-strip"'):]
     strip = strip[:strip.index("</section>")]
     assert strip.count('<article class="showcase-item') == 4 and "fleet.html" in strip
     assert 'href="business.html"' in h and 'href="partners.html"' in h
-    assert h.count('<details class="faq-item">') == 4
-    assert 'href="help.html"' in h[h.index('id="faq"'):]
+    # The questions moved to the Help page (2026-11-25); the home page has none.
+    assert 'class="faq-item"' not in h and 'id="faq"' not in h
     ld = [json.loads(b) for b in re.findall(r'<script type="application/ld\+json">(.*?)</script>', h, re.S)]
-    faq = next(b for b in ld if b["@type"] == "FAQPage")
-    assert len(faq["mainEntity"]) == 4
+    assert not any(b["@type"] == "FAQPage" for b in ld)
+    assert "How far in advance should I book?" in read(tmp_path, "help.html")
 
 
 def test_help_has_full_faq_and_contact(tmp_path):

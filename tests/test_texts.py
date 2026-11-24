@@ -69,8 +69,9 @@ def test_default_build_text_matches_before(tmp_path):
     build.build_site(_content(), tmp_path)
     s = (tmp_path / "index.html").read_text()
     assert "<h1>Arrive the way <span>you planned.</span></h1>" in s
-    assert "How far in advance should I book?" in s
-    assert "For airport transfers and early morning pickups, we recommend booking at least 24 hours in advance." in s
+    h = (tmp_path / "help.html").read_text()
+    assert "How far in advance should I book?" in h
+    assert "For airport transfers and early morning pickups, we recommend booking at least 24 hours in advance." in h
 
 
 def test_contact_change_everywhere(tmp_path):
@@ -123,7 +124,7 @@ def test_texts_with_braces_cannot_forge_tokens(tmp_path):
 def test_faq_override_updates_jsonld(tmp_path):
     build.build_site(_content({"home.faq_question_3": 'Cards "ok"?',
                                "home.faq_answer_3": "Yes & no"}), tmp_path)
-    s = (tmp_path / "index.html").read_text()
+    s = (tmp_path / "help.html").read_text()
     blocks = re.findall(r'<script type="application/ld\+json">(.*?)</script>', s, re.S)
     faq = [json.loads(b) for b in blocks if "FAQPage" in b][0]
     assert faq["mainEntity"][2]["name"] == 'Cards "ok"?'

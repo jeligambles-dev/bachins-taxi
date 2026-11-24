@@ -171,7 +171,6 @@ TEXTS = {
     "home.partner_title": ("Home page", "Partners row: heading", "For partners"),
     "home.partner_text": ("Home page", "Partners row: text", "Hotels, agents and planners: reliable transfers for your guests."),
     "home.partner_button": ("Home page", "Partners row: button", "Become a partner"),
-    "home.faq_all": ("Home page", "Questions: link to the Help centre", "More answers in the Help centre"),
 
     # ── Fleet page ───────────────────────────────────────────────────────────
     "fleet.title": ("Fleet page", "Main heading", "Our fleet"),
@@ -288,6 +287,19 @@ TEXTS = {
     "help.faq_question_8": ("Help page", "Extra question 2: question", "Can my company open an account?"),
     "help.faq_answer_8": ("Help page", "Extra question 2: answer",
                           "Yes. Send the form on the Business page and we'll set up an account by hand and agree invoicing with you."),
+    # These four were on the home page until 2026-11-25; the keys are kept so earlier edits survive.
+    "home.faq_question_1": ("Help page", "Question: booking ahead (question)", 'How far in advance should I book?'),
+    "home.faq_answer_1": ("Help page", "Question: booking ahead (answer)",
+                          'For airport transfers and early morning pickups, we recommend booking at least 24 hours in advance. For local trips, same-day bookings are usually no problem — just give us a call or WhatsApp.'),
+    "home.faq_question_2": ("Help page", "Question: wheelchair (question)", 'Is the van wheelchair accessible?'),
+    "home.faq_answer_2": ("Help page", "Question: wheelchair (answer)",
+                          'Yes. Our Ford Transit Custom has a built-in wheelchair ramp and secure fastening points. We can accommodate wheelchair users comfortably alongside other passengers.'),
+    "home.faq_question_3": ("Help page", "Question: payments (question)", 'Do you accept card payments?'),
+    "home.faq_answer_3": ("Help page", "Question: payments (answer)",
+                          'We accept both cash and card payments. You can also arrange payment by bank transfer for regular bookings.'),
+    "home.faq_question_4": ("Help page", "Question: areas (question)", 'What areas do you cover?'),
+    "home.faq_answer_4": ("Help page", "Question: areas (answer)",
+                          'We cover all of Dublin and Co. Meath, including Dublin City, Dublin Airport, Dunshaughlin, Dunboyne, Navan and Trim. Our day tours and intercity trips go anywhere in Ireland.'),
     # These two started life on the home page; the keys are kept so earlier edits survive.
     "home.faq_question_5": ("Help page", "Question: groups (question)", "Can I book for a group?"),
     "home.faq_answer_5": ("Help page", "Question: groups (answer)",

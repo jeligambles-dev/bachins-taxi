@@ -1474,18 +1474,6 @@ def replace_region(s, name, content):
     return pat.sub(lambda m: m.group(1) + "\n" + content + m.group(3), s, count=1)
 
 
-def sync_faq_jsonld(s):
-    """Keep the FAQ structured data in step with edited FAQ questions/answers."""
-    for key, default in texts.template_texts(s).items():
-        if key.startswith(("home.faq_question_", "home.faq_answer_")) and texts.raw(key) != default:
-            old = _json_inline(default)[1:-1]
-            if old not in s:
-                raise BuildError([f"FAQ structured data no longer contains {key}"],
-                                 "index.html template")
-            s = s.replace(old, _json_inline(texts.raw(key))[1:-1], 1)
-    return s
-
-
 def apply_index_photos(s):
     """Swap in uploaded hero / logo photos on index.html (no-op if unset).
     The taxi photo slot is used by the Help page header (build_help)."""
@@ -1667,12 +1655,10 @@ def teasers():
 
 def build_index(out_dir):
     s = texts.dyn_template(TEMPLATE_INDEX.read_text())
-    s = sync_faq_jsonld(s)
     s = replace_region(s, "nav", nav("", is_index=True, active="personal"))
     s = replace_region(s, "vehicle-field", vehicle_field())
     s = replace_region(s, "fleet-strip", fleet_showcase())
     s = replace_region(s, "teasers", teasers())
-    s = replace_region(s, "faq-more", f'<a class="link-strong" href="help.html">{T("home.faq_all")}</a>')
     s = replace_region(s, "tours-grid", "\n".join(tour_card(t, "") for t in published()))
     s = replace_region(s, "fare-data", fare_data())
     s = replace_region(s, "tour-options", tour_options())
