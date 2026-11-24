@@ -873,7 +873,7 @@ body.modal-open { overflow: hidden; }
 .intro-video.is-tall { object-position: 50% 45%; }
 /* Portrait screens: frame the hero photo like the phone film (van in view), so the
    film can cross-fade into the sharper photo without a jump. */
-@media (max-aspect-ratio: 1/1) { .hero-bg { background-position: 89% 40%; } }
+@media (max-aspect-ratio: 1/1) { .hero-bg { background-position: 89% 40%; } .intro-logo { top: 17%; } .hero-frame::before { background: radial-gradient(ellipse 80% 22% at 50% 17%, rgba(11,11,12,.5), rgba(11,11,12,0) 75%); } }
 .intro-video.is-hidden { opacity: 0; }
 .has-intro .hero-frame { min-height: 100vh; min-height: 100svh; }
 .hero-bg::after { transition: opacity .6s ease; }
@@ -902,6 +902,22 @@ body.modal-open { overflow: hidden; }
 .intro-done .hero-intro > :nth-child(3) { animation-delay: .8s; }
 .intro-done .booking-card { animation: intro-up 1s cubic-bezier(.2,.7,.2,1) .95s both; }
 .intro-done .whatsapp-fab { animation: intro-failsafe-in .5s 1.4s both; }
+/* Logo reveal over the end of the film, then it glides into the nav */
+.intro-logo {
+  position: fixed; left: 50%; top: 27%; z-index: 1001; width: min(62vw, 420px); height: auto;
+  margin-left: calc(min(62vw, 420px) / -2); translate: 0 -50%; transform-origin: 0 0;
+  opacity: 0; filter: blur(14px) drop-shadow(0 4px 24px rgba(0,0,0,.45)); scale: .94; pointer-events: none;
+  transition: opacity .8s ease, filter .9s ease, scale 1.2s cubic-bezier(.2,.7,.2,1);
+}
+.intro-logo.is-on { opacity: 1; filter: blur(0) drop-shadow(0 4px 24px rgba(0,0,0,.45)); scale: 1; }
+.intro-logo.is-flying { scale: 1; transition: transform 1s cubic-bezier(.65,0,.35,1), filter 1s ease; filter: none; }
+.hero-frame::before {
+  content: ""; position: absolute; inset: 0; z-index: 0; pointer-events: none; opacity: 0;
+  background: radial-gradient(ellipse 55% 30% at 50% 27%, rgba(11,11,12,.5), rgba(11,11,12,0) 75%);
+  transition: opacity .8s ease;
+}
+.hero-frame.intro-shade::before { opacity: 1; }
+.has-intro:not(.intro-logo-home) .site-nav .brand-logo { opacity: 0; }
 @keyframes intro-blur { from { opacity: 0; filter: blur(14px); transform: translateY(14px); } to { opacity: 1; filter: none; transform: none; } }
 @keyframes intro-down { from { opacity: 0; transform: translateY(-100%); } to { opacity: 1; transform: none; } }
 @keyframes intro-up { from { opacity: 0; transform: translateY(40px); } to { opacity: 1; transform: none; } }

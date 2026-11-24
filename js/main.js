@@ -14,6 +14,12 @@
   }
   const frame = v.closest('.hero-frame');
   const bar = frame.querySelector('.intro-bar i');
+  // the logo reveal: the nav's own logo image, shown big over the last second of the film
+  const navLogo = document.querySelector('.site-nav .brand-logo');
+  const logo = navLogo ? Object.assign(new Image(), { src: navLogo.currentSrc || navLogo.src, alt: '', className: 'intro-logo' }) : null;
+  if (logo) document.body.append(logo);
+  let logoOn = false;
+  const showLogo = () => { if (logo && !logoOn) { logoOn = true; frame.classList.add('intro-shade'); logo.classList.add('is-on'); } };
   const tall = matchMedia('(max-aspect-ratio: 1/1)').matches;
   v.classList.toggle('is-tall', tall);
   v.src = tall ? v.dataset.tall : v.dataset.wide;
@@ -35,6 +41,21 @@
     void frame.offsetHeight;
     frame.style.transition = 'min-height 1s cubic-bezier(.65,0,.35,1)';
     frame.style.minHeight = natural + 'px';
+    if (logo && logoOn) {
+      // glide the big logo into its place in the nav, then hand over to the real one
+      const to = navLogo.getBoundingClientRect();
+      const from = logo.getBoundingClientRect();
+      // pin it where it is in plain pixels, then move it with a transform
+      Object.assign(logo.style, { left: `${from.left}px`, top: `${from.top}px`, width: `${from.width}px`, marginLeft: '0', translate: 'none' });
+      void logo.offsetWidth;
+      logo.classList.add('is-flying');
+      logo.style.transform = `translate(${to.left - from.left}px, ${to.top - from.top}px) scale(${to.width / from.width})`;
+      setTimeout(() => { root.classList.add('intro-logo-home'); logo.remove(); }, 1000);
+    } else {
+      logo?.remove();
+      root.classList.add('intro-logo-home');
+    }
+    frame.classList.remove('intro-shade');
     root.classList.add('intro-done');
     // once the hero has settled, cross-fade the film's last frame into the sharper photo
     if (played) setTimeout(() => v.classList.add('is-hidden'), 1100);
@@ -47,12 +68,16 @@
     }, 2200);
   };
   events.forEach((t) => addEventListener(t, finish, { passive: true }));
-  v.addEventListener('timeupdate', () => { if (v.duration) bar.style.transform = `scaleX(${v.currentTime / v.duration})`; });
-  v.addEventListener('ended', finish);
+  v.addEventListener('timeupdate', () => {
+    if (!v.duration) return;
+    bar.style.transform = `scaleX(${v.currentTime / v.duration})`;
+    if (v.currentTime >= v.duration - 1.1) showLogo();
+  });
+  v.addEventListener('ended', () => { showLogo(); setTimeout(finish, 700); });
   v.addEventListener('error', finish);
   const slow = setTimeout(finish, 2500);                // not playing yet: don't make anyone wait
   v.addEventListener('playing', () => clearTimeout(slow), { once: true });
-  setTimeout(finish, 8000);                             // hard cap
+  setTimeout(finish, 8500);                             // hard cap
   const go = v.play();
   if (go && go.catch) go.catch(finish);                 // autoplay refused (e.g. iPhone Low Power Mode)
 })();
