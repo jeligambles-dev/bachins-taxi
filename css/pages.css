@@ -735,3 +735,15 @@
   .calc-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; overflow: visible; margin: 4px 0 0; padding: 0; }
   .calc-tile { flex: none; width: auto; height: 150px; }
 }
+/* calculator: type an address for the airport fare */
+.calc-addr { position: relative; }
+.calc-addr input {
+  width: 100%; min-height: 52px; padding: 10px 16px 10px 42px; border-radius: 14px; border: 1px solid var(--line);
+  background: var(--surface-2) 14px center / 18px no-repeat
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23A3A3A0' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z'/%3E%3Ccircle cx='12' cy='10' r='2.5'/%3E%3C/svg%3E");
+  color: var(--text); font: inherit; font-size: 16px;
+}
+.calc-addr input::placeholder { color: #8A8A87; }
+.calc-addr input:focus { outline: none; border-color: var(--taxi); box-shadow: 0 0 0 3px rgba(255, 199, 44, .18); }
+.calc-addr-hint { margin: 6px 4px 0; font-size: .84rem; color: var(--text-soft); }
+.calc-addr-hint.is-fixed { color: var(--taxi); }

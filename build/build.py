@@ -838,6 +838,7 @@ def build_calculator():
             <div class="calc-row-head"><span class="calc-num">3</span><div><h3>Airport transfer</h3><p>{T("calc.row3_desc")}</p></div></div>
             <div class="calc-inline">
               <select id="calc-air" name="air" aria-label="Your pickup or drop-off area"><option value="">No airport transfer</option>{air_opts}</select>
+              <div class="calc-addr"><input id="calc-addr" name="address" type="text" placeholder="Or type your address or Eircode" autocomplete="off" data-places data-label="Pickup / drop-off address" aria-label="Your address"><p class="calc-addr-hint" id="calc-addr-hint" hidden></p></div>
               <select id="calc-dir" name="dir" aria-label="Direction" hidden>
                 <option value="to">To the airport</option>
                 <option value="from">From the airport</option>
@@ -906,7 +907,7 @@ def build_calculator():
         jsonld=[breadcrumb_ld([("Home", ""), ("Price calculator", "price-calculator.html")])],
         title="Tour & Taxi Price Calculator | Instant Quote | BCH Group",
         description=f"Work out the price of your Ireland day tour, multi-day trip or Dublin Airport transfer instantly. Per-vehicle prices for up to {MAX_PASSENGERS} passengers.",
-        body=body, extra_js=f'\n  <script src="{root}{asset("js/calculator.js")}"></script>')}
+        body=body, extra_js=f'\n  <script src="{root}{asset("js/fares.js")}"></script>\n  <script src="{root}{asset("js/calculator.js")}"></script>')}
 
 
 def build_destinations():
