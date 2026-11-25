@@ -610,7 +610,7 @@
 @media (prefers-reduced-motion: reduce) { .dest-card, .dest-card .dest-img { transition: none; } }
 
 /* ── Footer: a closing line, tidy columns and a big faded wordmark ── */
-.site-footer { position: relative; overflow: hidden; padding-bottom: 0; }
+.site-footer { position: relative; }
 .footer-cta {
   max-width: calc(var(--max) + 2 * var(--gutter)); margin: 0 auto 40px; padding: 0 var(--gutter) 36px;
   display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 20px 32px; border-bottom: 1px solid var(--hair);
@@ -622,9 +622,3 @@
 .site-footer .footer-cta-actions .btn-primary, .site-footer .footer-cta-actions .btn-primary:hover { color: #111; }
 .site-footer ul a { position: relative; transition: color .2s, transform .25s var(--ease-out); }
 .site-footer ul a:hover { text-decoration: none; transform: translateX(3px); color: var(--taxi); }
-.footer-mark {
-  margin: 28px 0 -0.16em; text-align: center; white-space: nowrap; pointer-events: none; user-select: none;
-  font-family: var(--font-display); font-size: clamp(4.5rem, 19vw, 19rem); line-height: .82; letter-spacing: -.01em;
-  background: linear-gradient(180deg, rgba(255, 255, 255, .1), rgba(255, 255, 255, .015) 85%);
-  -webkit-background-clip: text; background-clip: text; color: transparent;
-}

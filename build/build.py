@@ -380,7 +380,6 @@ def footer(root, is_index=False):
       <p class="footer-legal"><a href="{root}terms.html">Terms &amp; conditions</a> <span aria-hidden="true">·</span> <a href="{root}privacy.html">Privacy policy</a>{f' <span aria-hidden="true">·</span> <a href="{root}photo-credits.html">Photo credits</a>' if photo_credits() else ""}</p>
       <p>{T("footer.tagline")}</p>{company_line()}
     </div>
-    <div class="footer-mark" aria-hidden="true">BCH Group</div>
   </footer>"""
 
 
