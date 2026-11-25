@@ -124,7 +124,7 @@ TEXTS = {
     "calc.row2_before": ("Calculator page", "Step 2 description: text before the daily rate",
                          "Same driver and van for the whole trip,"),
     "calc.row2_after": ("Calculator page", "Step 2 description: text after the daily rate", "per day."),
-    "calc.row3_desc": ("Calculator page", "Step 3 description", "Fixed fares to and from Dublin Airport."),
+    "calc.row3_desc": ("Calculator page", "Step 3 description", "Pick your area to see the fixed fare to or from Dublin Airport."),
     "calc.row4_before": ("Calculator page", "Step 4 description: text before the hourly rate",
                          "More time on any tour,"),
     "calc.row4_after": ("Calculator page", "Step 4 description: text after the hourly rate", "per hour."),

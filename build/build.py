@@ -793,7 +793,18 @@ def build_calculator():
     }
     tour_opts = "".join(f'<option value="{t["slug"]}">{E(t["name"])} ({eur(t["price"])})</option>' for t in calc_tours)
     multi_opts = "".join(f'<option value="{m["slug"]}">{E(m["name"])} ({m["days"]} days)</option>' for m in MULTI_DAY)
-    air_opts = "".join(f'<option value="{i}">{E(a["area"])}</option>' for i, a in enumerate(data["airport"]))
+    def air_label(a):
+        price = eur(a["to"]) if a["to"] == a["from"] else f'{eur(a["to"])} / {eur(a["from"])}'
+        return f'{E(a["area"])}  ·  {price}'
+    n_local = len(AIRPORT_FARES)
+    air_opts = ('<optgroup label="Dublin and nearby · to / from the airport">'
+                + "".join(f'<option value="{i}">{air_label(a)}</option>' for i, a in enumerate(data["airport"][:n_local]))
+                + "</optgroup>")
+    if data["airport"][n_local:]:
+        air_opts += ('<optgroup label="Longer transfers · each way">'
+                     + "".join(f'<option value="{i}">{air_label(a)}</option>'
+                               for i, a in enumerate(data["airport"]) if i >= n_local)
+                     + "</optgroup>")
     dial = re.search(r'<select name="dial".*?</select>', MODAL, re.S).group(0)
     def tile(t):
         img = TOUR_PHOTO.get(t["slug"])
@@ -826,7 +837,7 @@ def build_calculator():
           <div class="calc-row">
             <div class="calc-row-head"><span class="calc-num">3</span><div><h3>Airport transfer</h3><p>{T("calc.row3_desc")}</p></div></div>
             <div class="calc-inline">
-              <select id="calc-air" name="air" aria-label="Airport transfer area"><option value="">No airport transfer</option>{air_opts}</select>
+              <select id="calc-air" name="air" aria-label="Your pickup or drop-off area"><option value="">No airport transfer</option>{air_opts}</select>
               <select id="calc-dir" name="dir" aria-label="Direction" hidden>
                 <option value="to">To the airport</option>
                 <option value="from">From the airport</option>
