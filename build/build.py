@@ -1021,10 +1021,11 @@ def vehicle_card(v, root):
 
 
 def vehicle_mini(v, root):
-    return f"""        <a class="fleet-mini" href="{root}fleet.html">
+    return f"""        <a class="fleet-mini" href="{root}fleet.html#{E(v['slug'])}">
           {vehicle_media(v, root, "mini-img")}
-          <strong>{E(v['name'])}</strong>
-          {vehicle_specs(v)}
+          <span class="mini-body"><strong>{E(v['name'])}</strong>
+          {vehicle_specs(v)}</span>
+          <span class="mini-go" aria-hidden="true"><span class="i-arrow"></span></span>
         </a>"""
 
 
@@ -1580,7 +1581,8 @@ def vehicle_spec_grid(v):
     elif feats:
         cells.append(("Includes", E(feats[0])))
     return ('<dl class="spec-grid">' + "".join(
-        f"<div><dt>{k}</dt><dd>{val}</dd></div>" for k, val in cells) + "</dl>")
+        f'<div{" class=\"is-num\"" if str(val).isdigit() else ""}><dt>{k}</dt><dd>{val}</dd></div>'
+        for k, val in cells) + "</dl>")
 
 
 def featured_slug(vehicles):
@@ -1615,16 +1617,18 @@ def fleet_showcase():
             f'{E(v["name"])}<small>{v["passengers"]} seats'
             + (f' · {v["bags"]} bags' if v["bags"] else "") + "</small></button>"
             for v in vehicles)
-        tabs = f'\n      <div class="showcase-tabs" role="tablist" aria-label="Vehicles" hidden>{buttons}</div>'
+        tabs = (f'\n      <div class="showcase-tabs" role="tablist" aria-label="Vehicles" hidden>'
+                f'<span class="tab-ink" aria-hidden="true"></span>{buttons}</div>')
     return f"""  <section class="section fleet-strip" id="fleet-strip">
     <div class="wrap">
       <div class="section-head">
         <h2>{T("home.fleet_title")}</h2>
         <p>{T("home.fleet_intro")}</p>
       </div>
+{tabs}
       <div class="showcase">
 {chr(10).join(items)}
-      </div>{tabs}
+      </div>
       <p class="tours-foot"><a class="link-strong" href="fleet.html">{T("home.fleet_link")}</a></p>
     </div>
   </section>"""

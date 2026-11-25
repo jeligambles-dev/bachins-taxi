@@ -1076,9 +1076,24 @@ const showcaseTabs = document.querySelector('.showcase-tabs');
 const showcase = document.querySelector('.showcase');
 if (showcaseTabs && showcase) {
   const tabs = [...showcaseTabs.querySelectorAll('[role="tab"]')];
+  // the yellow marker slides under the chosen pill
+  const ink = () => {
+    const t = tabs.find(x => x.getAttribute('aria-selected') === 'true');
+    if (!t) return;
+    showcaseTabs.style.setProperty('--ink-x', `${t.offsetLeft}px`);
+    showcaseTabs.style.setProperty('--ink-w', `${t.offsetWidth}px`);
+  };
   const select = (tab) => {
+    if (tab.getAttribute('aria-selected') === 'true') return;
     tabs.forEach(t => { const on = t === tab; t.setAttribute('aria-selected', on); t.tabIndex = on ? 0 : -1; });
-    showcase.querySelectorAll('.showcase-item').forEach(i => i.classList.toggle('is-featured', i.dataset.vehicle === tab.dataset.vehicle));
+    showcase.querySelectorAll('.showcase-item').forEach(i => {
+      const on = i.dataset.vehicle === tab.dataset.vehicle;
+      i.classList.toggle('is-featured', on);
+      i.classList.remove('is-entering');
+      if (on) { void i.offsetWidth; i.classList.add('is-entering'); }
+    });
+    ink();
+    tab.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'smooth' });
   };
   tabs.forEach((t, i) => {
     t.tabIndex = t.getAttribute('aria-selected') === 'true' ? 0 : -1;
@@ -1093,7 +1108,20 @@ if (showcaseTabs && showcase) {
   });
   showcaseTabs.hidden = false;
   showcase.classList.add('js-tabs');
+  ink();
+  requestAnimationFrame(() => showcaseTabs.classList.add('ink-ready'));
+  addEventListener('resize', ink);
+  if (document.fonts) document.fonts.ready.then(ink);
 }
+
+// Vehicle cards: a soft light follows the pointer
+document.querySelectorAll('.fleet-mini').forEach(card => {
+  card.addEventListener('pointermove', (e) => {
+    const r = card.getBoundingClientRect();
+    card.style.setProperty('--mx', `${e.clientX - r.left}px`);
+    card.style.setProperty('--my', `${e.clientY - r.top}px`);
+  });
+});
 
 // ── Fleet: vehicles slide in as you scroll, seats and suitcases count up ──
 (function () {

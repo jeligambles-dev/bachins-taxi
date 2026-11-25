@@ -76,7 +76,8 @@ def test_showcase_features_van(tmp_path):
     assert sc.count('class="showcase-item is-featured"') == 1
     assert sc.count('<article class="showcase-item') == 4
     assert "8-seater" in _items(sc)["van"] and "is-featured" in _items(sc)["van"]
-    tabs = sc[sc.index('class="showcase-tabs"'):]
+    start = sc.index('class="showcase-tabs"')
+    tabs = sc[start:sc.index("</div>", start)]
     assert tabs.count("data-vehicle=") == 4
 
 
