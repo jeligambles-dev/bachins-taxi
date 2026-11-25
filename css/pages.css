@@ -730,3 +730,8 @@
   }
 }
 .steps-col li { padding-left: 22px; }
+/* calculator tiles: on wider screens every tour is in view, no hidden scroll */
+@media (min-width: 900px) {
+  .calc-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; overflow: visible; margin: 4px 0 0; padding: 0; }
+  .calc-tile { flex: none; width: auto; height: 150px; }
+}
