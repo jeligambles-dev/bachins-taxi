@@ -331,6 +331,13 @@ def footer(root, is_index=False):
       </a>
       <p>{T("footer.about")}</p>
     </div>
+    <div class="footer-cta">
+      <p class="footer-cta-title">{T("footer.cta_title")}</p>
+      <div class="footer-cta-actions">
+        <a class="btn btn-primary" href="{root}index.html#booking"><span>Book a ride</span><span class="i-arrow" aria-hidden="true"></span></a>
+        <a class="btn btn-quiet" href="tel:{E(PHONE)}">{E(PHONE_DISPLAY)}</a>
+      </div>
+    </div>
     <div class="footer-grid">
       <div>
         <h4>Personal</h4>
@@ -373,6 +380,7 @@ def footer(root, is_index=False):
       <p class="footer-legal"><a href="{root}terms.html">Terms &amp; conditions</a> <span aria-hidden="true">·</span> <a href="{root}privacy.html">Privacy policy</a>{f' <span aria-hidden="true">·</span> <a href="{root}photo-credits.html">Photo credits</a>' if photo_credits() else ""}</p>
       <p>{T("footer.tagline")}</p>{company_line()}
     </div>
+    <div class="footer-mark" aria-hidden="true">BCH Group</div>
   </footer>"""
 
 
@@ -581,8 +589,8 @@ def build_tour_pages():
             others += [o for o in same_kind if o["fav"] and o not in others]
         else:
             others = same_kind
-        detail_photo = ('<div class="tour-media tour-media-lg">' + tour_photo(t, root, "tour-photo tour-photo-lg", lazy=False)
-                        + "</div>\n          " if t["slug"] in TOUR_PHOTO else "")
+        # the tour's photo is the page header, so it isn't repeated in the body
+        detail_photo = ""
         hl = "".join(f"<li>{E(x)}</li>" for x in t["highlights"])
         inc = "".join(f"<li>{x}</li>" for x in T_lines(f"included.{kind}"))
         calc_link = (f'\n          <a class="book-alt" href="{root}price-calculator.html?tour={t["slug"]}">Add extras in the price calculator</a>'
@@ -600,7 +608,7 @@ def build_tour_pages():
 """ if also else ""
         body = page_hero(root, [(n, (root + h) if h else None) for n, h in crumbs],
                          E(t["name"]) + " " + suffix.lower(),
-                         E(t["desc"]), crumbs_below=True) + f"""
+                         E(t["desc"]), crumbs_below=True, slot_photo=TOUR_PHOTO.get(t["slug"])) + f"""
 
     <section class="section tour-detail">
       <div class="wrap detail-grid">
@@ -890,23 +898,32 @@ def build_destinations():
         items = [t for t in published("day") if t["area"] == area]
         if not items:
             continue
-        cards = "\n".join(f"""        <a class="dest-card" href="tours/{t['slug']}.html">
-          <span class="tour-region">{E(t['region'])}</span>
-          <h3>{E(t['name'])}</h3>
-          <p>{E(t['desc'])}</p>
-          <span class="dest-meta"><span>From Dublin: {E(t['drive'])}</span><strong>{price_label(t)}</strong></span>
-        </a>""" for t in items)
-        groups.append(f"""      <div class="dest-group">
-        <h2 class="dest-area">{E(area)}</h2>
+        def card(t):
+            img = TOUR_PHOTO.get(t["slug"])
+            media = (f'<img class="dest-img" src="{E(img)}" alt="" loading="lazy">' if img else "")
+            return f"""        <a class="dest-card{' has-photo' if img else ''}" href="tours/{t['slug']}.html">
+          {media}<span class="dest-chips"><span>{E(t['drive'])} from Dublin</span><span>{price_label(t)}</span></span>
+          <span class="dest-text">
+            <span class="tour-region">{E(t['region'])}</span>
+            <h3>{E(t['name'])}</h3>
+            <p>{E(t['desc'])}</p>
+          </span>
+        </a>"""
+        cards = "\n".join(card(t) for t in items)
+        aid = "area-" + re.sub(r"[^a-z0-9]+", "-", area.lower()).strip("-")
+        groups.append((area, aid, f"""      <div class="dest-group" id="{aid}">
+        <h2 class="dest-area">{E(area)} <small>{len(items)} {'trip' if len(items) == 1 else 'trips'}</small></h2>
         <div class="dest-grid">
 {cards}
         </div>
-      </div>""")
+      </div>"""))
+    jump = "".join(f'<a href="#{aid}">{E(area)}</a>' for area, aid, _ in groups)
     body = page_hero(root, crumbs, T("dest.title"), T("dest.lead")) + f"""
 
     <section class="section">
       <div class="wrap">
-{chr(10).join(groups)}
+        <nav class="dest-jump" aria-label="Regions">{jump}</nav>
+{chr(10).join(g for _, _, g in groups)}
         <p class="tours-note">{T("dest.note_before")} <a href="index.html#booking">Ask us</a>{T("dest.note_after")}</p>
       </div>
     </section>

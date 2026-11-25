@@ -1213,3 +1213,19 @@ document.querySelectorAll('.fleet-mini').forEach(card => {
   addEventListener('resize', ink);
   if (document.fonts) document.fonts.ready.then(ink);
 })();
+
+// ── Destinations: the region pill for the section in view lights up ──
+(function () {
+  const jump = document.querySelector('.dest-jump');
+  if (!jump || !('IntersectionObserver' in window)) return;
+  const links = [...jump.querySelectorAll('a')];
+  const io = new IntersectionObserver((entries) => entries.forEach(en => {
+    if (!en.isIntersecting) return;
+    links.forEach(a => {
+      const on = a.getAttribute('href') === '#' + en.target.id;
+      a.classList.toggle('is-on', on);
+      if (on) jump.scrollTo({ left: a.offsetLeft - 8, behavior: 'smooth' });
+    });
+  }), { rootMargin: '-35% 0px -60% 0px' });
+  document.querySelectorAll('.dest-group[id]').forEach(g => io.observe(g));
+})();

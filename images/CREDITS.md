@@ -18,3 +18,4 @@ Photos from Pexels (Pexels License: free for commercial use, no attribution requ
 Tour photos (images/tours/<slug>.jpg) from Wikimedia Commons under Creative Commons licences that allow commercial use with credit.
 Each card and tour page shows the credit on the photo; author, licence and source link are in images/tours/credits.json.
 An owner photo uploaded in /admin replaces the default (and its credit).
+- tours/meath-boyne-pub-trail.jpg is a crop of band-pub.jpg (Unsplash, no credit needed).

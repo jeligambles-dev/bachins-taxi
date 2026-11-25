@@ -65,6 +65,7 @@ TEXTS = {
     "footer.about": ("Footer", "About paragraph",
                      "Private transport across Ireland: taxis, Dublin Airport transfers, business travel and private tours. Executive saloons to minibuses, fixed prices, available 24/7."),
     "footer.tagline": ("Footer", "Bottom line", "Executive saloons to minibuses. Dublin, Meath and all of Ireland."),
+    "footer.cta_title": ("Footer", "Big heading at the top of the footer", "Where to next?"),
 
     # ── Tours page ───────────────────────────────────────────────────────────
     "tours.title": ("Tours page", "Main heading", "Private tours of Ireland"),
