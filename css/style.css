@@ -930,7 +930,7 @@ body.modal-open { overflow: hidden; }
 .dp-input { cursor: pointer; }
 .dp {
   --dp-chev: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M15 6l-6 6 6 6'/%3E%3C/svg%3E");
-  position: absolute; z-index: 1000; left: 0; top: 0;
+  position: fixed; z-index: 1000; left: 0; top: 0; inset: auto; margin: 0; overflow: visible;
   width: min(336px, calc(100vw - 24px)); padding: 14px 14px 12px;
   background: rgba(22, 22, 24, .97); -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px);
   border: 1px solid var(--line); border-radius: 18px;
@@ -940,6 +940,9 @@ body.modal-open { overflow: hidden; }
   transition: opacity .16s ease, transform .2s cubic-bezier(.2, .8, .2, 1), visibility 0s linear .2s;
 }
 .dp.is-above { transform-origin: 24px 100%; transform: translateY(6px) scale(.98); }
+.dp:popover-open { display: block; }
+.dp:not(.is-open) { pointer-events: none; }
+@starting-style { .dp.is-open { opacity: 0; transform: translateY(-6px) scale(.98); } }
 .dp.is-open { opacity: 1; visibility: visible; transform: none; transition: opacity .16s ease, transform .22s cubic-bezier(.2, .8, .2, 1); }
 .dp button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; -webkit-tap-highlight-color: transparent; }
 .dp button:focus-visible { outline: 2px solid var(--taxi); outline-offset: 2px; }
@@ -1027,7 +1030,7 @@ body.modal-open { overflow: hidden; }
 
 /* ── Dropdowns: the calendar's twin (js/main.js "Dropdowns") ── */
 .sp-input { cursor: pointer; }
-.dp.sp { width: auto; max-width: min(420px, calc(100vw - 24px)); padding: 6px; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: rgba(255, 255, 255, .18) transparent; }
+.dp.sp { overflow-y: auto; width: auto; max-width: min(420px, calc(100vw - 24px)); padding: 6px; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: rgba(255, 255, 255, .18) transparent; }
 .dp.sp::-webkit-scrollbar { width: 8px; }
 .dp.sp::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, .16); border-radius: 8px; border: 2px solid transparent; background-clip: padding-box; }
 .sp-group + .sp-group, .sp-opt + .sp-group { margin-top: 6px; padding-top: 6px; border-top: 1px solid var(--hair); }

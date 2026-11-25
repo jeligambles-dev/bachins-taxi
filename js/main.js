@@ -142,6 +142,21 @@ document.querySelectorAll('input[type="date"], input[type="time"]').forEach(el =
 });
 document.addEventListener('reset', (e) => setTimeout(() => e.target.querySelectorAll('input[type="date"], input[type="time"]').forEach(markEmpty)), true);
 
+// Floating panels (calendar, time, dropdowns) open in the top layer as popovers,
+// inside the dialog when their field is in one, so a modal can't cover or freeze them.
+function show(pop, field) {
+  const host = field.closest('dialog') || document.body;
+  if (pop.parentElement !== host) host.appendChild(pop);
+  if (pop.showPopover && !pop.matches(':popover-open')) pop.showPopover();
+  pop.classList.add('is-open');
+}
+function hide(pop) {
+  pop.classList.remove('is-open');
+  setTimeout(() => {
+    if (!pop.classList.contains('is-open') && pop.hidePopover && pop.matches(':popover-open')) pop.hidePopover();
+  }, 220);
+}
+
 // ── Date picker ──
 // Our own calendar instead of the browser's: the real <input type="date"> keeps
 // the value (YYYY-MM-DD) and its validation; a click/tap or Enter/Space/Alt+↓
@@ -169,6 +184,7 @@ document.addEventListener('reset', (e) => setTimeout(() => e.target.querySelecto
       '<button type="button" class="dp-nav dp-next" aria-label="Next month"></button></div>' +
       '<div class="dp-dow" aria-hidden="true">' + DOW.map(d => `<span>${d}</span>`).join('') + '</div>' +
       '<div class="dp-grid" role="grid"></div>';
+    if (pop.showPopover) pop.setAttribute('popover', 'manual');
     document.body.appendChild(pop);
     pop.querySelector('.dp-prev').addEventListener('click', () => shift(-1));
     pop.querySelector('.dp-next').addEventListener('click', () => shift(1));
@@ -234,8 +250,8 @@ document.addEventListener('reset', (e) => setTimeout(() => e.target.querySelecto
     const up = top + h > innerHeight - 8 && r.top - gap - h > 8;
     if (up) top = r.top - gap - h;
     pop.classList.toggle('is-above', up);
-    pop.style.left = `${left + scrollX}px`;
-    pop.style.top = `${top + scrollY}px`;
+    pop.style.left = `${left}px`;
+    pop.style.top = `${top}px`;
   }
 
   function open(el, byKey) {
@@ -247,7 +263,7 @@ document.addEventListener('reset', (e) => setTimeout(() => e.target.querySelecto
     view = new Date(base.getFullYear(), base.getMonth(), 1);
     focusDay = base;
     render();
-    pop.classList.add('is-open');
+    show(pop, el);
     place();
     el.setAttribute('aria-expanded', 'true');
     (pop.querySelector('.dp-day[tabindex="0"]') || pop.querySelector('.dp-day:not(:disabled)')).focus({ preventScroll: true });
@@ -255,7 +271,7 @@ document.addEventListener('reset', (e) => setTimeout(() => e.target.querySelecto
 
   function close(refocus) {
     if (!pop || !pop.classList.contains('is-open')) return;
-    pop.classList.remove('is-open');
+    hide(pop);
     input.setAttribute('aria-expanded', 'false');
     if (refocus) input.focus({ preventScroll: true });
   }
@@ -360,6 +376,7 @@ document.addEventListener('reset', (e) => setTimeout(() => e.target.querySelecto
       '<div class="dp-head tp-head"><p class="dp-title tp-title" aria-live="polite"></p></div>' +
       '<p class="tp-label">Hour</p><div class="tp-grid tp-hours" role="listbox" aria-label="Hour"></div>' +
       '<p class="tp-label">Minutes</p><div class="tp-grid tp-mins" role="listbox" aria-label="Minutes"></div>';
+    if (pop.showPopover) pop.setAttribute('popover', 'manual');
     document.body.appendChild(pop);
     pop.addEventListener('click', (e) => {
       const b = e.target.closest('button');
@@ -433,8 +450,8 @@ document.addEventListener('reset', (e) => setTimeout(() => e.target.querySelecto
     const up = top + h > innerHeight - 8 && r.top - gap - h > 8;
     if (up) top = r.top - gap - h;
     pop.classList.toggle('is-above', up);
-    pop.style.left = `${left + scrollX}px`;
-    pop.style.top = `${top + scrollY}px`;
+    pop.style.left = `${left}px`;
+    pop.style.top = `${top}px`;
   }
 
   function open(el, byKey) {
@@ -446,7 +463,7 @@ document.addEventListener('reset', (e) => setTimeout(() => e.target.querySelecto
     hour = m ? +m[1] : null;
     minute = m ? Math.round(+m[2] / 5) * 5 % 60 : null;
     render();
-    pop.classList.add('is-open');
+    show(pop, el);
     place();
     el.setAttribute('aria-expanded', 'true');
     const first = pop.querySelector('.tp-hours .is-sel') || pop.querySelector('.tp-hours button:not(:disabled)');
@@ -455,7 +472,7 @@ document.addEventListener('reset', (e) => setTimeout(() => e.target.querySelecto
 
   function close(refocus) {
     if (!pop || !pop.classList.contains('is-open')) return;
-    pop.classList.remove('is-open');
+    hide(pop);
     input.setAttribute('aria-expanded', 'false');
     if (refocus) input.focus({ preventScroll: true });
   }
@@ -535,6 +552,7 @@ document.addEventListener('reset', (e) => setTimeout(() => e.target.querySelecto
     pop = document.createElement('div');
     pop.className = 'dp sp';
     pop.setAttribute('role', 'listbox');
+    if (pop.showPopover) pop.setAttribute('popover', 'manual');
     document.body.appendChild(pop);
     pop.addEventListener('click', (e) => {
       const b = e.target.closest('.sp-opt');
@@ -574,8 +592,8 @@ document.addEventListener('reset', (e) => setTimeout(() => e.target.querySelecto
     const left = Math.min(Math.max(12, r.left), vw - w - 12);
     const top = up ? r.top - gap - h : r.bottom + gap;
     pop.classList.toggle('is-above', up);
-    pop.style.left = `${left + scrollX}px`;
-    pop.style.top = `${top + scrollY}px`;
+    pop.style.left = `${left}px`;
+    pop.style.top = `${top}px`;
   }
 
   function focusRow(b) {
@@ -597,7 +615,7 @@ document.addEventListener('reset', (e) => setTimeout(() => e.target.querySelecto
     pop.classList.toggle('sp-compact', anchor === el);
     render();
     pop.scrollTop = 0;
-    pop.classList.add('is-open');
+    show(pop, el);
     place();
     el.setAttribute('aria-expanded', 'true');
     const cur = pop.querySelector('.sp-opt.is-sel') || pop.querySelector('.sp-opt:not(:disabled)');
@@ -610,7 +628,7 @@ document.addEventListener('reset', (e) => setTimeout(() => e.target.querySelecto
 
   function close(refocus) {
     if (!pop || !pop.classList.contains('is-open')) return;
-    pop.classList.remove('is-open');
+    hide(pop);
     sel.setAttribute('aria-expanded', 'false');
     if (refocus) sel.focus({ preventScroll: true });
   }
