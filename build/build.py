@@ -521,6 +521,20 @@ def tour_card(t, root):
       </article>"""
 
 
+def build_card(root):
+    """Closing card in tour grids: leads to the price calculator."""
+    icon = ('<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="19" r="2.2"/><circle cx="18" cy="5" r="2.2"/>'
+            '<path d="M8.2 19H15a3.5 3.5 0 0 0 0-7H9a3.5 3.5 0 0 1 0-7h6.8"/></svg>')
+    return f"""      <a class="build-card" href="{root}price-calculator.html">
+        <span class="build-icon">{icon}</span>
+        <span class="build-text">
+          <strong>{T("build.title")}</strong>
+          <span>{T("build.text")}</span>
+        </span>
+        <span class="btn btn-primary build-btn">{T("build.button")}<span class="i-arrow" aria-hidden="true"></span></span>
+      </a>"""
+
+
 def multi_card(m, root):
     days = "".join(f"<li><strong>Day {i}</strong>{E(d)}</li>" for i, d in enumerate(m["plan"], 1))
     return f"""      <article class="multi-card" id="{m['slug']}">
@@ -725,6 +739,7 @@ def build_tours_hub():
       <div class="wrap">{filters}
         <div class="tours-grid tours-bento">
 {chr(10).join(tour_card(t, root) for t in day)}
+{build_card(root)}
         </div>
         <div class="split-promo">
           <div>
@@ -1762,7 +1777,7 @@ def build_index(out_dir):
     s = replace_region(s, "vehicle-field", vehicle_field())
     s = replace_region(s, "fleet-strip", fleet_showcase())
     s = replace_region(s, "teasers", teasers())
-    s = replace_region(s, "tours-grid", "\n".join(tour_card(t, "") for t in published()))
+    s = replace_region(s, "tours-grid", "\n".join(tour_card(t, "") for t in published()) + "\n" + build_card(""))
     s = replace_region(s, "fare-data", fare_data())
     s = replace_region(s, "tour-options", tour_options())
     for band in BANDS:
