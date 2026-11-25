@@ -142,6 +142,203 @@ document.querySelectorAll('input[type="date"], input[type="time"]').forEach(el =
 });
 document.addEventListener('reset', (e) => setTimeout(() => e.target.querySelectorAll('input[type="date"], input[type="time"]').forEach(markEmpty)), true);
 
+// ── Date picker ──
+// Our own calendar instead of the browser's: the real <input type="date"> keeps
+// the value (YYYY-MM-DD) and its validation; a click/tap or Enter/Space/Alt+↓
+// opens the calendar, typing a date by hand still works.
+(function () {
+  const pad = (n) => String(n).padStart(2, '0');
+  const iso = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+  const parse = (s) => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s || ''); return m ? new Date(+m[1], m[2] - 1, +m[3]) : null; };
+  const addDays = (d, n) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + n);
+  const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+  const DOW = ['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'];
+  const fmtLong = (d) => d.toLocaleDateString('en-IE', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+
+  let pop = null, input = null, view = null, focusDay = null;
+
+  function build() {
+    pop = document.createElement('div');
+    pop.className = 'dp';
+    pop.setAttribute('role', 'dialog');
+    pop.setAttribute('aria-label', 'Choose a date');
+    pop.innerHTML =
+      '<div class="dp-quick"></div>' +
+      '<div class="dp-head"><button type="button" class="dp-nav dp-prev" aria-label="Previous month"></button>' +
+      '<p class="dp-title" aria-live="polite"></p>' +
+      '<button type="button" class="dp-nav dp-next" aria-label="Next month"></button></div>' +
+      '<div class="dp-dow" aria-hidden="true">' + DOW.map(d => `<span>${d}</span>`).join('') + '</div>' +
+      '<div class="dp-grid" role="grid"></div>';
+    document.body.appendChild(pop);
+    pop.querySelector('.dp-prev').addEventListener('click', () => shift(-1));
+    pop.querySelector('.dp-next').addEventListener('click', () => shift(1));
+    pop.addEventListener('click', (e) => {
+      const b = e.target.closest('[data-date]');
+      if (b && !b.disabled) choose(parse(b.dataset.date));
+    });
+    pop.addEventListener('keydown', (e) => { pop.classList.remove('by-pointer'); onKey(e); });
+  }
+
+  const minDate = () => parse(input.min);
+  const maxDate = () => parse(input.max);
+  const allowed = (d) => { const lo = minDate(), hi = maxDate(); return !(lo && d < lo) && !(hi && d > hi); };
+
+  function render(slide) {
+    const y = view.getFullYear(), m = view.getMonth();
+    const today = parse(iso(new Date()));
+    const sel = parse(input.value);
+    pop.querySelector('.dp-title').textContent = `${MONTHS[m]} ${y}`;
+    const lo = minDate(), hi = maxDate();
+    pop.querySelector('.dp-prev').disabled = !!lo && new Date(y, m, 0) < lo;
+    pop.querySelector('.dp-next').disabled = !!hi && new Date(y, m + 1, 1) > hi;
+    const first = new Date(y, m, 1);
+    const start = addDays(first, -((first.getDay() + 6) % 7));
+    const weeks = Math.ceil((((first.getDay() + 6) % 7) + new Date(y, m + 1, 0).getDate()) / 7);
+    let html = '';
+    for (let i = 0; i < weeks * 7; i++) {
+      const d = addDays(start, i);
+      if (i % 7 === 0) html += '<div class="dp-row" role="row">';
+      const out = d.getMonth() !== m, ok = allowed(d), isSel = sel && +d === +sel;
+      const cls = ['dp-day', out && 'is-out', +d === +today && 'is-today', isSel && 'is-sel'].filter(Boolean).join(' ');
+      html += `<button type="button" role="gridcell" class="${cls}" data-date="${iso(d)}" tabindex="${+d === +focusDay ? 0 : -1}"` +
+        `${ok ? '' : ' disabled'} aria-label="${fmtLong(d)}"${isSel ? ' aria-selected="true"' : ''}>${d.getDate()}</button>`;
+      if (i % 7 === 6) html += '</div>';
+    }
+    const grid = pop.querySelector('.dp-grid');
+    grid.innerHTML = html;
+    if (slide) { grid.classList.remove('slide-l', 'slide-r'); void grid.offsetWidth; grid.classList.add(slide > 0 ? 'slide-l' : 'slide-r'); }
+    // quick picks
+    const sat = addDays(today, (6 - today.getDay() + 7) % 7);
+    const quick = [['Today', today], ['Tomorrow', addDays(today, 1)], [+sat === +today ? 'Today' : 'Saturday', sat]];
+    if (+sat === +today || +sat === +addDays(today, 1)) quick[2] = ['Next week', addDays(today, 7)];
+    pop.querySelector('.dp-quick').innerHTML = quick.map(([t, d]) =>
+      `<button type="button" class="dp-chip${sel && +d === +sel ? ' is-sel' : ''}" data-date="${iso(d)}"${allowed(d) ? '' : ' disabled'}>` +
+      `<b>${t}</b><small>${d.toLocaleDateString('en-IE', { weekday: 'short', day: 'numeric', month: 'short' })}</small></button>`).join('');
+  }
+
+  function shift(n) {
+    view = new Date(view.getFullYear(), view.getMonth() + n, 1);
+    const last = new Date(view.getFullYear(), view.getMonth() + 1, 0).getDate();
+    focusDay = new Date(view.getFullYear(), view.getMonth(), Math.min(focusDay.getDate(), last));
+    if (!allowed(focusDay)) focusDay = minDate() && minDate() > focusDay ? minDate() : focusDay;
+    render(n);
+  }
+
+  const fieldOf = (el) => el.closest('.field, .form-field') || el;
+
+  function place() {
+    const r = fieldOf(input).getBoundingClientRect();
+    const w = pop.offsetWidth, h = pop.offsetHeight, gap = 8, vw = document.documentElement.clientWidth;
+    const left = Math.min(Math.max(12, r.left), vw - w - 12);
+    let top = r.bottom + gap;
+    const up = top + h > innerHeight - 8 && r.top - gap - h > 8;
+    if (up) top = r.top - gap - h;
+    pop.classList.toggle('is-above', up);
+    pop.style.left = `${left + scrollX}px`;
+    pop.style.top = `${top + scrollY}px`;
+  }
+
+  function open(el, byKey) {
+    if (!pop) build();
+    pop.classList.toggle('by-pointer', !byKey);
+    if (input === el && pop.classList.contains('is-open')) return;
+    input = el;
+    const base = parse(el.value) || minDate() || parse(iso(new Date()));
+    view = new Date(base.getFullYear(), base.getMonth(), 1);
+    focusDay = base;
+    render();
+    pop.classList.add('is-open');
+    place();
+    el.setAttribute('aria-expanded', 'true');
+    (pop.querySelector('.dp-day[tabindex="0"]') || pop.querySelector('.dp-day:not(:disabled)')).focus({ preventScroll: true });
+  }
+
+  function close(refocus) {
+    if (!pop || !pop.classList.contains('is-open')) return;
+    pop.classList.remove('is-open');
+    input.setAttribute('aria-expanded', 'false');
+    if (refocus) input.focus({ preventScroll: true });
+  }
+
+  function choose(d) {
+    if (!d || !allowed(d)) return;
+    input.value = iso(d);
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+    input.dispatchEvent(new Event('change', { bubbles: true }));
+    render();
+    const el = input;
+    setTimeout(() => {
+      close(false);
+      // carry on to the pickup time when it sits right next to the date
+      const row = el.closest('.field-row, .step-1, form');
+      const next = row && row.querySelector('input[type="time"]');
+      (next && !next.value ? next : el).focus({ preventScroll: true });
+    }, 160);
+  }
+
+  function onKey(e) {
+    if (e.key === 'Escape') { e.preventDefault(); close(true); return; }
+    if (e.key === 'Tab') {
+      const f = [...pop.querySelectorAll('button:not(:disabled)')].filter(b => !b.classList.contains('dp-day') || b.tabIndex === 0);
+      const i = f.indexOf(document.activeElement);
+      if (e.shiftKey && i <= 0) { e.preventDefault(); f[f.length - 1].focus(); }
+      else if (!e.shiftKey && i === f.length - 1) { e.preventDefault(); f[0].focus(); }
+      return;
+    }
+    if (!e.target.classList.contains('dp-day')) return;
+    const steps = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -7, ArrowDown: 7 };
+    let d = null;
+    if (steps[e.key]) d = addDays(focusDay, steps[e.key]);
+    else if (e.key === 'PageUp' || e.key === 'PageDown') d = new Date(focusDay.getFullYear(), focusDay.getMonth() + (e.key === 'PageUp' ? -1 : 1), focusDay.getDate());
+    else if (e.key === 'Home') d = addDays(focusDay, -((focusDay.getDay() + 6) % 7));
+    else if (e.key === 'End') d = addDays(focusDay, 6 - ((focusDay.getDay() + 6) % 7));
+    else if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); choose(focusDay); return; }
+    if (!d) return;
+    e.preventDefault();
+    if (!allowed(d)) return;
+    const n = d.getFullYear() * 12 + d.getMonth() - (view.getFullYear() * 12 + view.getMonth());
+    focusDay = d;
+    if (n) { view = new Date(d.getFullYear(), d.getMonth(), 1); render(n); } else render();
+    pop.querySelector('.dp-day[tabindex="0"]').focus();
+  }
+
+  document.querySelectorAll('input[type="date"]').forEach(el => {
+    el.classList.add('dp-input');
+    el.setAttribute('aria-haspopup', 'dialog');
+    el.setAttribute('aria-expanded', 'false');
+    const field = fieldOf(el);
+    let touchY = null;
+    // the whole field opens our calendar, never the browser's
+    field.addEventListener('pointerdown', (e) => {
+      if (e.pointerType === 'touch' || e.button !== 0) return;
+      e.preventDefault(); open(el);
+    });
+    field.addEventListener('touchstart', (e) => { touchY = e.touches[0].clientY; }, { passive: true });
+    field.addEventListener('touchend', (e) => {
+      const moved = touchY !== null && Math.abs(e.changedTouches[0].clientY - touchY) > 10;
+      touchY = null;
+      if (moved || !e.cancelable) return;
+      e.preventDefault(); open(el);
+    }, { passive: false });
+    field.addEventListener('click', (e) => { if (e.target === el || e.target.tagName === 'LABEL') e.preventDefault(); });
+    el.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' || e.key === ' ' || e.key === 'F4' || (e.altKey && e.key === 'ArrowDown')) { e.preventDefault(); open(el, true); }
+    });
+  });
+
+  document.addEventListener('pointerdown', (e) => {
+    if (!pop || !pop.classList.contains('is-open') || pop.contains(e.target)) return;
+    if (fieldOf(input).contains(e.target)) return;
+    close(false);
+  });
+  addEventListener('resize', () => { if (pop && pop.classList.contains('is-open')) place(); });
+  addEventListener('scroll', () => {
+    if (!pop || !pop.classList.contains('is-open')) return;
+    const r = fieldOf(input).getBoundingClientRect();
+    if (r.bottom < 0 || r.top > innerHeight) close(false); else place();
+  }, { passive: true });
+})();
+
 function setStatus(el, msg, cls) {
   el.textContent = msg;
   el.className = 'form-status' + (cls ? ' ' + cls : '');
