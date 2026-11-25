@@ -171,6 +171,8 @@ TEXTS = {
     "home.partner_title": ("Home page", "Partners row: heading", "For partners"),
     "home.partner_text": ("Home page", "Partners row: text", "Hotels, agents and planners: reliable transfers for your guests."),
     "home.partner_button": ("Home page", "Partners row: button", "Become a partner"),
+    "home.trust_items": ("Home page", "Trust strip under the booking card (one per line)",
+                         "Fixed prices, no surge\nFlight tracking on airport pickups\nWheelchair-accessible van\nCard or cash\nUp to 8 passengers per van\nDublin, Meath and all of Ireland\nLocal driver, day or night"),
 
     # ── Fleet page ───────────────────────────────────────────────────────────
     "fleet.title": ("Fleet page", "Main heading", "Our fleet"),

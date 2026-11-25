@@ -1653,6 +1653,17 @@ def teasers():
   </section>"""
 
 
+def trust_strip():
+    """A slow, endless strip of short reasons to book (owner-editable list)."""
+    items = [x for x in T_lines("home.trust_items") if x.strip()]
+    if not items:
+        return ""
+    lis = "".join(f'<li><i class="trust-dot" aria-hidden="true"></i>{x}</li>' for x in items)
+    return ('  <section class="trust-strip" aria-label="Why book with us">\n'
+            f'    <div class="trust-track"><ul>{lis}</ul><ul aria-hidden="true">{lis}</ul></div>\n'
+            '  </section>\n')
+
+
 def build_index(out_dir):
     s = texts.dyn_template(TEMPLATE_INDEX.read_text())
     s = replace_region(s, "nav", nav("", is_index=True, active="personal"))
@@ -1662,6 +1673,7 @@ def build_index(out_dir):
         s = replace_region(s, "intro", "")
     s = replace_region(s, "vehicle-field", vehicle_field())
     s = replace_region(s, "fleet-strip", fleet_showcase())
+    s = replace_region(s, "trust", trust_strip())
     s = replace_region(s, "teasers", teasers())
     s = replace_region(s, "tours-grid", "\n".join(tour_card(t, "") for t in published()))
     s = replace_region(s, "fare-data", fare_data())

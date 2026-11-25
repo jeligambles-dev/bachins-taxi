@@ -266,13 +266,14 @@ document.addEventListener('reset', (e) => setTimeout(() => e.target.querySelecto
     input.dispatchEvent(new Event('input', { bubbles: true }));
     input.dispatchEvent(new Event('change', { bubbles: true }));
     render();
-    const el = input;
+    const el = input, byKey = !pop.classList.contains('by-pointer');
     setTimeout(() => {
       close(false);
       // carry on to the pickup time when it sits right next to the date
       const row = el.closest('.field-row, .step-1, form');
       const next = row && row.querySelector('input[type="time"]');
-      (next && !next.value ? next : el).focus({ preventScroll: true });
+      if (next && !next.value) next.dispatchEvent(new Event('tp:open'));
+      else if (byKey) el.focus({ preventScroll: true });
     }, 160);
   }
 
@@ -324,6 +325,188 @@ document.addEventListener('reset', (e) => setTimeout(() => e.target.querySelecto
     el.addEventListener('keydown', (e) => {
       if (e.key === 'Enter' || e.key === ' ' || e.key === 'F4' || (e.altKey && e.key === 'ArrowDown')) { e.preventDefault(); open(el, true); }
     });
+  });
+
+  document.addEventListener('pointerdown', (e) => {
+    if (!pop || !pop.classList.contains('is-open') || pop.contains(e.target)) return;
+    if (fieldOf(input).contains(e.target)) return;
+    close(false);
+  });
+  addEventListener('resize', () => { if (pop && pop.classList.contains('is-open')) place(); });
+  addEventListener('scroll', () => {
+    if (!pop || !pop.classList.contains('is-open')) return;
+    const r = fieldOf(input).getBoundingClientRect();
+    if (r.bottom < 0 || r.top > innerHeight) close(false); else place();
+  }, { passive: true });
+})();
+
+// ── Time picker ──
+// Same look as the calendar: pick the hour, then the minutes. The real
+// <input type="time"> keeps the value (HH:MM) and its validation. When the date
+// next to it is today, times already gone are greyed out.
+(function () {
+  const pad = (n) => String(n).padStart(2, '0');
+  const MINS = Array.from({ length: 12 }, (_, i) => i * 5);
+  let pop = null, input = null, hour = null, minute = null;
+
+  const fieldOf = (el) => el.closest('.field, .form-field') || el;
+
+  function build() {
+    pop = document.createElement('div');
+    pop.className = 'dp tp';
+    pop.setAttribute('role', 'dialog');
+    pop.setAttribute('aria-label', 'Choose a time');
+    pop.innerHTML =
+      '<div class="dp-head tp-head"><p class="dp-title tp-title" aria-live="polite"></p></div>' +
+      '<p class="tp-label">Hour</p><div class="tp-grid tp-hours" role="listbox" aria-label="Hour"></div>' +
+      '<p class="tp-label">Minutes</p><div class="tp-grid tp-mins" role="listbox" aria-label="Minutes"></div>';
+    document.body.appendChild(pop);
+    pop.addEventListener('click', (e) => {
+      const b = e.target.closest('button');
+      if (!b || b.disabled) return;
+      if (b.dataset.h !== undefined) pickHour(+b.dataset.h);
+      else if (b.dataset.m !== undefined) pickMinute(+b.dataset.m);
+    });
+    pop.addEventListener('keydown', (e) => { pop.classList.remove('by-pointer'); onKey(e); });
+  }
+
+  // earliest allowed minute-of-day: now (rounded up to 5) when the date beside it is today
+  function floor() {
+    const form = input.closest('form, .step-1, .field-row');
+    const date = form && form.querySelector('input[type="date"]');
+    const now = new Date();
+    const todayIso = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+    if (!date || date.value !== todayIso) return -1;
+    return Math.ceil((now.getHours() * 60 + now.getMinutes()) / 5) * 5;
+  }
+
+  function render() {
+    const lo = floor();
+    const t = pop.querySelector('.tp-title');
+    t.innerHTML = `<span class="${hour === null ? 'is-dim' : ''}">${hour === null ? '--' : pad(hour)}</span>:` +
+      `<span class="${minute === null ? 'is-dim' : ''}">${minute === null ? '--' : pad(minute)}</span>`;
+    pop.querySelector('.tp-hours').innerHTML = Array.from({ length: 24 }, (_, h) => {
+      const off = h * 60 + 55 < lo;
+      return `<button type="button" role="option" class="dp-day tp-cell${h === hour ? ' is-sel' : ''}" data-h="${h}"` +
+        ` tabindex="-1"${off ? ' disabled' : ''} aria-selected="${h === hour}">${pad(h)}</button>`;
+    }).join('');
+    pop.querySelector('.tp-mins').innerHTML = MINS.map(m => {
+      const off = hour !== null && hour * 60 + m < lo;
+      return `<button type="button" role="option" class="dp-day tp-cell${m === minute ? ' is-sel' : ''}" data-m="${m}"` +
+        ` tabindex="-1"${off ? ' disabled' : ''} aria-selected="${m === minute}">:${pad(m)}</button>`;
+    }).join('');
+    pop.classList.toggle('needs-hour', hour === null);
+    const cur = pop.querySelector(hour === null ? '.tp-hours .is-sel, .tp-hours button:not(:disabled)' : '.tp-mins .is-sel, .tp-mins button:not(:disabled)');
+    if (cur) cur.tabIndex = 0;
+  }
+
+  function commit() {
+    if (hour === null) return;
+    input.value = `${pad(hour)}:${pad(minute === null ? 0 : minute)}`;
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+    input.dispatchEvent(new Event('change', { bubbles: true }));
+  }
+
+  function pickHour(h) {
+    hour = h;
+    if (minute !== null && hour * 60 + minute < floor()) minute = null;
+    commit();
+    render();
+    const m = pop.querySelector('.tp-mins .is-sel') || pop.querySelector('.tp-mins button:not(:disabled)');
+    if (m) m.focus({ preventScroll: true });
+  }
+
+  function pickMinute(m) {
+    if (hour === null) return;
+    minute = m;
+    commit();
+    render();
+    // keyboard users get focus back on the field; a click or tap just closes
+    setTimeout(() => close(!pop.classList.contains('by-pointer')), 160);
+  }
+
+  function place() {
+    const r = fieldOf(input).getBoundingClientRect();
+    const w = pop.offsetWidth, h = pop.offsetHeight, gap = 8, vw = document.documentElement.clientWidth;
+    const left = Math.min(Math.max(12, r.left), vw - w - 12);
+    let top = r.bottom + gap;
+    const up = top + h > innerHeight - 8 && r.top - gap - h > 8;
+    if (up) top = r.top - gap - h;
+    pop.classList.toggle('is-above', up);
+    pop.style.left = `${left + scrollX}px`;
+    pop.style.top = `${top + scrollY}px`;
+  }
+
+  function open(el, byKey) {
+    if (!pop) build();
+    if (input === el && pop.classList.contains('is-open')) return;
+    input = el;
+    pop.classList.toggle('by-pointer', !byKey);
+    const m = /^(\d{2}):(\d{2})/.exec(el.value || '');
+    hour = m ? +m[1] : null;
+    minute = m ? Math.round(+m[2] / 5) * 5 % 60 : null;
+    render();
+    pop.classList.add('is-open');
+    place();
+    el.setAttribute('aria-expanded', 'true');
+    const first = pop.querySelector('.tp-hours .is-sel') || pop.querySelector('.tp-hours button:not(:disabled)');
+    if (first) first.focus({ preventScroll: true });
+  }
+
+  function close(refocus) {
+    if (!pop || !pop.classList.contains('is-open')) return;
+    pop.classList.remove('is-open');
+    input.setAttribute('aria-expanded', 'false');
+    if (refocus) input.focus({ preventScroll: true });
+  }
+
+  function onKey(e) {
+    if (e.key === 'Escape') { e.preventDefault(); close(true); return; }
+    const b = e.target.closest('.tp-cell');
+    if (e.key === 'Tab') {
+      const f = [...pop.querySelectorAll('.tp-cell:not(:disabled)')];
+      const hrs = f.filter(x => x.dataset.h !== undefined), mins = f.filter(x => x.dataset.m !== undefined);
+      const inH = b && b.dataset.h !== undefined;
+      const target = inH ? (mins.find(x => x.classList.contains('is-sel')) || mins[0]) : (hrs.find(x => x.classList.contains('is-sel')) || hrs[0]);
+      if (target) { e.preventDefault(); target.focus(); }
+      return;
+    }
+    if (!b) return;
+    const steps = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -6, ArrowDown: 6 };
+    if (steps[e.key] !== undefined) {
+      e.preventDefault();
+      const list = [...b.parentElement.querySelectorAll('.tp-cell')];
+      let i = list.indexOf(b) + steps[e.key];
+      while (i >= 0 && i < list.length && list[i].disabled) i += Math.sign(steps[e.key]);
+      if (i >= 0 && i < list.length) list[i].focus();
+    } else if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault(); b.click();
+    }
+  }
+
+  document.querySelectorAll('input[type="time"]').forEach(el => {
+    el.classList.add('dp-input');
+    el.setAttribute('aria-haspopup', 'dialog');
+    el.setAttribute('aria-expanded', 'false');
+    const field = fieldOf(el);
+    let touchY = null;
+    field.addEventListener('pointerdown', (e) => {
+      if (e.pointerType === 'touch' || e.button !== 0) return;
+      e.preventDefault(); open(el);
+    });
+    field.addEventListener('touchstart', (e) => { touchY = e.touches[0].clientY; }, { passive: true });
+    field.addEventListener('touchend', (e) => {
+      const moved = touchY !== null && Math.abs(e.changedTouches[0].clientY - touchY) > 10;
+      touchY = null;
+      if (moved || !e.cancelable) return;
+      e.preventDefault(); open(el);
+    }, { passive: false });
+    field.addEventListener('click', (e) => { if (e.target === el || e.target.tagName === 'LABEL') e.preventDefault(); });
+    el.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' || e.key === ' ' || e.key === 'F4' || (e.altKey && e.key === 'ArrowDown')) { e.preventDefault(); open(el, true); }
+    });
+    // the calendar hands over here once a date is chosen
+    el.addEventListener('tp:open', () => open(el, false));
   });
 
   document.addEventListener('pointerdown', (e) => {
@@ -732,3 +915,29 @@ if (showcaseTabs && showcase) {
   showcaseTabs.hidden = false;
   showcase.classList.add('js-tabs');
 }
+
+// ── Fleet: vehicles slide in as you scroll, seats and suitcases count up ──
+(function () {
+  const sheets = document.querySelectorAll('.fleet-sheet');
+  if (!sheets.length || !('IntersectionObserver' in window) || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  document.documentElement.classList.add('fx-reveal');
+  const countUp = (dd) => {
+    const to = Number(dd.textContent.trim());
+    if (!Number.isInteger(to) || to < 2) return;
+    const t0 = performance.now(), D = 900;
+    const step = (t) => {
+      const k = Math.min(1, (t - t0) / D);
+      dd.textContent = String(Math.round(to * (1 - Math.pow(1 - k, 3))));
+      if (k < 1) requestAnimationFrame(step); else dd.textContent = String(to);
+    };
+    dd.textContent = '0';
+    requestAnimationFrame(step);
+  };
+  const io = new IntersectionObserver((entries) => entries.forEach(en => {
+    if (!en.isIntersecting) return;
+    en.target.classList.add('in-view');
+    io.unobserve(en.target);
+    setTimeout(() => en.target.querySelectorAll('.spec-grid dd').forEach(countUp), 450);
+  }), { threshold: .2, rootMargin: '0px 0px -6% 0px' });
+  sheets.forEach(s => io.observe(s));
+})();
