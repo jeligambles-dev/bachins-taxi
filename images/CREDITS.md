@@ -8,7 +8,7 @@ Photos from Unsplash (Unsplash License: free for commercial use, no attribution 
 - photo-crew.jpg — https://unsplash.com/photos/uUh9G7U81j8 (people walking through an airport, silhouettes)
 - photo-business.jpg — https://unsplash.com/photos/bMIlyKZHKMY (traveller with luggage at an airport window)
 - photo-intercity.jpg — https://unsplash.com/photos/10B7f2rzofY (car on a mountain road by a lake)
-- photo-commute.jpg — https://unsplash.com/photos/RUNldEO8f0s (empty road with a hill behind)
+- photo-commute.jpg — AI-generated illustration (Higgsfield GPT Image 2.6, 2026-11-25): staff boarding a people-carrier outside an office; no real people, no branding
 
 Photos from Pexels (Pexels License: free for commercial use, no attribution required). Placeholders until the owner uploads photos of our own vehicles in /admin.
 - fleet-mpv.jpg — BCH Group's own Ford Transit Custom taxi (same photo as fleet-van.jpg, owner request 2026-11-15)
