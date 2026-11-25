@@ -14,3 +14,7 @@ Photos from Pexels (Pexels License: free for commercial use, no attribution requ
 - fleet-mpv.jpg — BCH Group's own Ford Transit Custom taxi (same photo as fleet-van.jpg, owner request 2026-11-15)
 - fleet-van.jpg — BCH Group's own Ford Transit Custom taxi (owner photo, 2026-11-15)
 - fleet-minibus.jpg — BCH Group's own minibus (owner photo, 2026-11-15)
+
+Tour photos (images/tours/<slug>.jpg) from Wikimedia Commons under Creative Commons licences that allow commercial use with credit.
+Each card and tour page shows the credit on the photo; author, licence and source link are in images/tours/credits.json.
+An owner photo uploaded in /admin replaces the default (and its credit).

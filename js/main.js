@@ -1148,3 +1148,68 @@ document.querySelectorAll('.fleet-mini').forEach(card => {
   }), { threshold: .2, rootMargin: '0px 0px -6% 0px' });
   sheets.forEach(s => io.observe(s));
 })();
+
+// ── Shared: pointer light on cards, calm scroll reveals ──
+(function () {
+  document.querySelectorAll('.tour-card, .svc-card, .multi-card').forEach(card => {
+    card.addEventListener('pointermove', (e) => {
+      const r = card.getBoundingClientRect();
+      card.style.setProperty('--mx', `${e.clientX - r.left}px`);
+      card.style.setProperty('--my', `${e.clientY - r.top}px`);
+    });
+  });
+  if (!('IntersectionObserver' in window) || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  // section headings, cards and closing bands rise in once; siblings follow each other
+  const sel = '.section-head, .bands-head, main h2:not(.cta-band h2), .tour-card, .svc-card, .multi-card, .fleet-mini, .faq-item, .cta-inner, .review, .split, .band, .tile';
+  const els = [...document.querySelectorAll(sel)].filter(el => !el.closest('.hero, .page-hero, .booking-card, .fleet-sheet, dialog, .section-head, .bands-head'));
+  if (!els.length) return;
+  document.documentElement.classList.add('fx');
+  const io = new IntersectionObserver((entries) => {
+    entries.filter(en => en.isIntersecting).forEach(en => { en.target.classList.add('in'); io.unobserve(en.target); });
+  }, { rootMargin: '0px 0px -8% 0px', threshold: .08 });
+  els.forEach(el => {
+    const sibs = el.parentElement ? [...el.parentElement.children].filter(c => els.includes(c)) : [];
+    el.style.setProperty('--rv-d', `${Math.min(sibs.indexOf(el), 5) * 0.07}s`);
+    el.classList.add('rv');
+    // already on screen at load: show straight away
+    const r = el.getBoundingClientRect();
+    if (r.top < innerHeight && r.bottom > 0) el.classList.add('in');
+    io.observe(el);
+  });
+})();
+
+// ── Tours page: filter by region (cards glide into place where supported) ──
+(function () {
+  const bar = document.querySelector('.area-filter');
+  if (!bar) return;
+  const btns = [...bar.querySelectorAll('button')];
+  const cards = [...document.querySelectorAll('.tours-bento > .tour-card')];
+  cards.forEach((c, i) => { c.style.viewTransitionName = `tc-${i}`; c.style.viewTransitionClass = 'tourcard'; });
+  const ink = () => {
+    const b = btns.find(x => x.getAttribute('aria-pressed') === 'true');
+    bar.style.setProperty('--ink-x', `${b.offsetLeft}px`);
+    bar.style.setProperty('--ink-w', `${b.offsetWidth}px`);
+  };
+  const apply = (area) => {
+    cards.forEach(c => { c.hidden = !!area && c.dataset.area !== area; });
+    // the first visible card is the feature card
+    const grid = cards[0] && cards[0].parentElement;
+    const first = cards.find(c => !c.hidden);
+    if (!grid) return;
+    cards.forEach(c => grid.appendChild(c));   // original order back
+    if (first) grid.prepend(first);
+  };
+  btns.forEach(b => b.addEventListener('click', () => {
+    if (b.getAttribute('aria-pressed') === 'true') return;
+    btns.forEach(x => x.setAttribute('aria-pressed', String(x === b)));
+    ink();
+    const run = () => apply(b.dataset.area);
+    if (document.startViewTransition && !matchMedia('(prefers-reduced-motion: reduce)').matches) document.startViewTransition(run);
+    else run();
+  }));
+  bar.hidden = false;
+  ink();
+  requestAnimationFrame(() => bar.classList.add('ink-ready'));
+  addEventListener('resize', ink);
+  if (document.fonts) document.fonts.ready.then(ink);
+})();

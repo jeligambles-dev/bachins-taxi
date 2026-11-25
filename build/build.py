@@ -123,6 +123,13 @@ def _configure(content):
     SLOT_PHOTO = {slot: paths[pid] for slot, pid in (content.get("photo_slots") or {}).items()
                   if isinstance(pid, str) and pid in paths}
     TOUR_PHOTO = {t["slug"]: paths[t["photo"]] for t in TOURS if isinstance(t.get("photo"), str) and t["photo"] in paths}
+    # Repo defaults (images/tours/<slug>.jpg, credited in credits.json) for tours
+    # the owner hasn't given their own photo in /admin.
+    for t in TOURS:
+        slug = t.get("slug")
+        if slug not in TOUR_PHOTO and isinstance(slug, str) and _SLUG_RE.match(slug) \
+                and (ROOT_DIR / f"images/tours/{slug}.jpg").is_file():
+            TOUR_PHOTO[slug] = asset(f"images/tours/{slug}.jpg")
     FLEET = list(content.get("fleet") or [])
     VEHICLE_PHOTO = {v["slug"]: paths[v["photo"]] for v in FLEET
                      if isinstance(v.get("photo"), str) and v["photo"] in paths}
@@ -184,12 +191,30 @@ def photo_url(slot, root, default, absolute=True):
     return E(root + path)
 
 
+def _tour_credits():
+    try:
+        return json.loads((ROOT_DIR / "images/tours/credits.json").read_text())
+    except (OSError, ValueError):
+        return {}
+
+
+def photo_credit(t):
+    """Small credit for a repo default tour photo (the CC licences ask for one).
+    Empty for the owner's own photos."""
+    path = TOUR_PHOTO.get(t["slug"]) or ""
+    c = _tour_credits().get(t["slug"]) if path.startswith("images/tours/") else None
+    if not c:
+        return ""
+    return (f'<a class="photo-credit" href="{E(c["source"])}" target="_blank" rel="noopener nofollow">'
+            f'Photo: {E(c["author"])}, {E(c["license"])}</a>')
+
+
 def tour_photo(t, root, cls="tour-photo", lazy=True):
     path = TOUR_PHOTO.get(t["slug"])
     if not path:
         return ""
     return (f'<img class="{cls}" src="{E(root + path)}" alt="{E(t["name"])}"'
-            + (' loading="lazy"' if lazy else "") + ">")
+            + (' loading="lazy"' if lazy else "") + ">" + photo_credit(t))
 
 
 def config_script(root):
@@ -473,7 +498,10 @@ def price_html(t, note=""):
 def tour_card(t, root):
     """Compact card: photo (if any), name, region, duration, price and one Book button."""
     photo = tour_photo(t, root) + "\n        " if t["slug"] in TOUR_PHOTO else ""
-    return f"""      <article class="tour-card{' has-photo' if photo else ''}" data-kind="{t['kind']}">
+    chips = (f'<span class="tour-chips"><span>{E(t["region"])}</span><span>{E(t["duration"])}</span></span>'
+             if photo else "")
+    photo = f'<div class="tour-media">{photo.strip()}{chips}</div>\n        ' if photo else ""
+    return f"""      <article class="tour-card{' has-photo' if photo else ''}" data-kind="{t['kind']}" data-area="{E(t.get('area') or '')}">
         {photo}<div class="tour-body">
           <h3><a href="{root}tours/{t['slug']}.html">{E(t['name'])}</a></h3>
           <p class="tour-meta">{E(t['region'])}<br>{E(t['duration'])}</p>
@@ -553,8 +581,8 @@ def build_tour_pages():
             others += [o for o in same_kind if o["fav"] and o not in others]
         else:
             others = same_kind
-        detail_photo = (tour_photo(t, root, "tour-photo tour-photo-lg", lazy=False) + "\n          "
-                        if t["slug"] in TOUR_PHOTO else "")
+        detail_photo = ('<div class="tour-media tour-media-lg">' + tour_photo(t, root, "tour-photo tour-photo-lg", lazy=False)
+                        + "</div>\n          " if t["slug"] in TOUR_PHOTO else "")
         hl = "".join(f"<li>{E(x)}</li>" for x in t["highlights"])
         inc = "".join(f"<li>{x}</li>" for x in T_lines(f"included.{kind}"))
         calc_link = (f'\n          <a class="book-alt" href="{root}price-calculator.html?tour={t["slug"]}">Add extras in the price calculator</a>'
@@ -676,12 +704,19 @@ def build_tours_hub():
     day = published("day")
     n = len(day)
     lead_count = f"{count_word(n)} full-day private tours" if n else "Full-day private tours"
+    areas = [a for a in AREAS if any(t["area"] == a for t in day)]
+    filters = ""
+    if len(areas) > 1:
+        pills = "".join(f'<button type="button" data-area="{E(a)}" aria-pressed="false">{E(a)}</button>' for a in areas)
+        filters = (f'\n        <div class="area-filter" role="group" aria-label="Filter tours by region" hidden>'
+                   f'<span class="tab-ink" aria-hidden="true"></span>'
+                   f'<button type="button" data-area="" aria-pressed="true">All tours</button>{pills}</div>')
     body = page_hero(root, crumbs, T("tours.title"),
                      f"{lead_count} {T('tours.lead')}", photo="images/band-tours.jpg") + f"""
 
     <section class="section">
-      <div class="wrap">
-        <div class="tours-grid">
+      <div class="wrap">{filters}
+        <div class="tours-grid tours-bento">
 {chr(10).join(tour_card(t, root) for t in day)}
         </div>
         <div class="split-promo">
