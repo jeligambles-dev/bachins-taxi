@@ -522,6 +522,167 @@ document.addEventListener('reset', (e) => setTimeout(() => e.target.querySelecto
   }, { passive: true });
 })();
 
+// ── Dropdowns ──
+// Our own list instead of the browser's menu, same look as the calendar. The
+// real <select> stays in place: it holds the value, shows the choice, validates,
+// and other code can keep filling or changing it; the list is rebuilt from it
+// every time it opens (groups, disabled and hidden options included).
+(function () {
+  let pop = null, sel = null, anchor = null, typed = '', typedAt = 0;
+  const CHECK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7"/></svg>';
+
+  function build() {
+    pop = document.createElement('div');
+    pop.className = 'dp sp';
+    pop.setAttribute('role', 'listbox');
+    document.body.appendChild(pop);
+    pop.addEventListener('click', (e) => {
+      const b = e.target.closest('.sp-opt');
+      if (b && !b.disabled) choose(+b.dataset.i);
+    });
+    pop.addEventListener('keydown', (e) => { pop.classList.remove('by-pointer'); onKey(e); });
+  }
+
+  function render() {
+    const esc = (t) => t.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+    let html = '';
+    const opt = (o) => {
+      if (o.hidden || o.closest('[hidden]') && o.closest('[hidden]') !== sel) return '';
+      const i = [...sel.options].indexOf(o), on = i === sel.selectedIndex;
+      return `<button type="button" role="option" class="sp-opt${on ? ' is-sel' : ''}" data-i="${i}" tabindex="-1"` +
+        `${o.disabled ? ' disabled' : ''} aria-selected="${on}"><span>${esc(o.textContent.trim())}</span>${CHECK}</button>`;
+    };
+    [...sel.children].forEach(c => {
+      if (c.tagName === 'OPTGROUP') {
+        const rows = [...c.children].map(opt).join('');
+        if (rows) html += `<div class="sp-group" role="group" aria-label="${esc(c.label)}"><p class="sp-label">${esc(c.label)}</p>${rows}</div>`;
+      } else html += opt(c);
+    });
+    pop.innerHTML = html;
+    pop.setAttribute('aria-label', sel.getAttribute('aria-label') || (sel.labels[0] && sel.labels[0].textContent.trim()) || 'Choose');
+  }
+
+  function place() {
+    const r = anchor.getBoundingClientRect();
+    const vw = document.documentElement.clientWidth;
+    pop.style.minWidth = `${Math.min(Math.max(r.width, 240), vw - 24)}px`;
+    const w = pop.offsetWidth, gap = 8;
+    const below = innerHeight - r.bottom - gap - 12, above = r.top - gap - 12;
+    const up = below < 260 && above > below;
+    pop.style.maxHeight = `${Math.max(160, Math.min(420, up ? above : below))}px`;
+    const h = pop.offsetHeight;
+    const left = Math.min(Math.max(12, r.left), vw - w - 12);
+    const top = up ? r.top - gap - h : r.bottom + gap;
+    pop.classList.toggle('is-above', up);
+    pop.style.left = `${left + scrollX}px`;
+    pop.style.top = `${top + scrollY}px`;
+  }
+
+  function focusRow(b) {
+    if (!b) return;
+    pop.querySelectorAll('.sp-opt').forEach(x => { x.tabIndex = -1; });
+    b.tabIndex = 0;
+    b.focus({ preventScroll: true });
+    const pr = pop.getBoundingClientRect(), br = b.getBoundingClientRect();
+    if (br.top < pr.top + 8) pop.scrollTop -= pr.top + 8 - br.top + 28;
+    else if (br.bottom > pr.bottom - 8) pop.scrollTop += br.bottom - (pr.bottom - 8);
+  }
+
+  function open(el, byKey) {
+    if (!pop) build();
+    if (sel === el && pop.classList.contains('is-open')) { close(false); return; }
+    sel = el;
+    anchor = el.closest('.phone-row') ? el : (el.closest('.field, .form-field') || el);
+    pop.classList.toggle('by-pointer', !byKey);
+    pop.classList.toggle('sp-compact', anchor === el);
+    render();
+    pop.scrollTop = 0;
+    pop.classList.add('is-open');
+    place();
+    el.setAttribute('aria-expanded', 'true');
+    const cur = pop.querySelector('.sp-opt.is-sel') || pop.querySelector('.sp-opt:not(:disabled)');
+    if (cur) {
+      focusRow(cur);
+      // the chosen option starts in view, a little below the top
+      pop.scrollTop = Math.max(0, cur.offsetTop - pop.clientHeight / 3);
+    }
+  }
+
+  function close(refocus) {
+    if (!pop || !pop.classList.contains('is-open')) return;
+    pop.classList.remove('is-open');
+    sel.setAttribute('aria-expanded', 'false');
+    if (refocus) sel.focus({ preventScroll: true });
+  }
+
+  function choose(i) {
+    const changed = sel.selectedIndex !== i;
+    sel.selectedIndex = i;
+    if (changed) {
+      sel.dispatchEvent(new Event('input', { bubbles: true }));
+      sel.dispatchEvent(new Event('change', { bubbles: true }));
+    }
+    render();
+    setTimeout(() => close(!pop.classList.contains('by-pointer')), 120);
+  }
+
+  function onKey(e) {
+    const rows = [...pop.querySelectorAll('.sp-opt:not(:disabled)')];
+    const i = rows.indexOf(document.activeElement);
+    if (e.key === 'Escape' || e.key === 'Tab') { if (e.key === 'Escape') e.preventDefault(); close(true); return; }
+    if (e.key === 'ArrowDown') { e.preventDefault(); focusRow(rows[Math.min(rows.length - 1, i + 1)]); }
+    else if (e.key === 'ArrowUp') { e.preventDefault(); focusRow(rows[Math.max(0, i - 1)]); }
+    else if (e.key === 'Home' || e.key === 'PageUp') { e.preventDefault(); focusRow(rows[0]); }
+    else if (e.key === 'End' || e.key === 'PageDown') { e.preventDefault(); focusRow(rows[rows.length - 1]); }
+    else if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); if (rows[i]) choose(+rows[i].dataset.i); }
+    else if (e.key.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey) {
+      // type the first letters to jump
+      const now = Date.now();
+      typed = (now - typedAt > 700 ? '' : typed) + e.key.toLowerCase(); typedAt = now;
+      const hit = rows.find(r => r.textContent.trim().toLowerCase().startsWith(typed));
+      if (hit) focusRow(hit);
+    }
+  }
+
+  document.querySelectorAll('select').forEach(el => {
+    if (el.multiple || el.size > 1) return;
+    el.classList.add('sp-input');
+    el.setAttribute('aria-haspopup', 'listbox');
+    el.setAttribute('aria-expanded', 'false');
+    const zone = el.closest('.phone-row') ? el : (el.closest('.field, .form-field') || el);
+    let touchY = null;
+    zone.addEventListener('pointerdown', (e) => {
+      if (e.pointerType === 'touch' || e.button !== 0) return;
+      if (zone !== el && e.target.closest('input, textarea, button, a') ) return;
+      e.preventDefault(); open(el);
+    });
+    zone.addEventListener('touchstart', (e) => { touchY = e.touches[0].clientY; }, { passive: true });
+    zone.addEventListener('touchend', (e) => {
+      if (zone !== el && e.target.closest('input, textarea, button, a')) return;
+      const moved = touchY !== null && Math.abs(e.changedTouches[0].clientY - touchY) > 10;
+      touchY = null;
+      if (moved || !e.cancelable) return;
+      e.preventDefault(); open(el);
+    }, { passive: false });
+    el.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' || e.key === ' ' || e.key === 'F4' || ((e.altKey || !pop || !pop.classList.contains('is-open')) && (e.key === 'ArrowDown' || e.key === 'ArrowUp'))) {
+        e.preventDefault(); open(el, true);
+      }
+    });
+  });
+
+  document.addEventListener('pointerdown', (e) => {
+    if (!pop || !pop.classList.contains('is-open') || pop.contains(e.target) || anchor.contains(e.target)) return;
+    close(false);
+  });
+  addEventListener('resize', () => { if (pop && pop.classList.contains('is-open')) place(); });
+  addEventListener('scroll', () => {
+    if (!pop || !pop.classList.contains('is-open')) return;
+    const r = anchor.getBoundingClientRect();
+    if (r.bottom < 0 || r.top > innerHeight) close(false); else place();
+  }, { passive: true });
+})();
+
 function setStatus(el, msg, cls) {
   el.textContent = msg;
   el.className = 'form-status' + (cls ? ' ' + cls : '');

@@ -1024,3 +1024,25 @@ body.modal-open { overflow: hidden; }
 .fx-reveal .fleet-sheet.in-view .fleet-sheet-body > :nth-child(4) { transition-delay: .49s; }
 .fx-reveal .fleet-sheet.in-view .fleet-sheet-body > :nth-child(5) { transition-delay: .57s; }
 .fx-reveal .fleet-sheet.in-view .fleet-sheet-body > :nth-child(n+6) { transition-delay: .65s; }
+
+/* ── Dropdowns: the calendar's twin (js/main.js "Dropdowns") ── */
+.sp-input { cursor: pointer; }
+.dp.sp { width: auto; max-width: min(420px, calc(100vw - 24px)); padding: 6px; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: rgba(255, 255, 255, .18) transparent; }
+.dp.sp::-webkit-scrollbar { width: 8px; }
+.dp.sp::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, .16); border-radius: 8px; border: 2px solid transparent; background-clip: padding-box; }
+.sp-group + .sp-group, .sp-opt + .sp-group { margin-top: 6px; padding-top: 6px; border-top: 1px solid var(--hair); }
+.sp-label { margin: 0; padding: 8px 12px 4px; font-size: 11px; font-weight: 600; letter-spacing: var(--label); text-transform: uppercase; color: var(--text-soft); }
+.dp .sp-opt {
+  display: flex; align-items: center; justify-content: space-between; gap: 16px; width: 100%;
+  min-height: 42px; padding: 9px 12px; border-radius: 10px; text-align: left; font-size: 15px; line-height: 1.3;
+  transition: background-color .12s, color .12s;
+}
+.dp .sp-opt span { flex: 1; }
+.dp .sp-opt svg { width: 18px; height: 18px; flex: none; fill: none; stroke: var(--taxi); stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; opacity: 0; transform: scale(.6); transition: opacity .15s, transform .2s cubic-bezier(.2, .8, .2, 1); }
+.dp .sp-opt:hover, .dp .sp-opt:focus-visible { background: rgba(255, 255, 255, .07); outline: none; }
+.dp.by-pointer .sp-opt:focus-visible:not(:hover) { background: none; }
+.dp .sp-opt.is-sel { color: var(--taxi); font-weight: 600; }
+.dp .sp-opt.is-sel svg { opacity: 1; transform: none; }
+.dp .sp-opt:disabled { opacity: .35; cursor: default; background: none; }
+.dp.sp-compact .sp-opt { min-height: 36px; font-size: 14px; }
+@media (hover: none) { .dp .sp-opt { min-height: 46px; } }
