@@ -562,3 +562,6 @@
   .tours-bento > .tour-card.has-photo:first-child .tour-desc { -webkit-line-clamp: 3; font-size: 1.02rem; max-width: 56ch; }
 }
 ::view-transition-group(*.tourcard) { animation-duration: .45s; animation-timing-function: cubic-bezier(.2, .8, .2, 1); }
+
+.credit-list { display: grid; gap: 12px; color: var(--text-soft); }
+.credit-list strong { color: var(--text); font-weight: 500; }

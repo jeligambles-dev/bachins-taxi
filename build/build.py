@@ -198,15 +198,15 @@ def _tour_credits():
         return {}
 
 
-def photo_credit(t):
-    """Small credit for a repo default tour photo (the CC licences ask for one).
-    Empty for the owner's own photos."""
-    path = TOUR_PHOTO.get(t["slug"]) or ""
-    c = _tour_credits().get(t["slug"]) if path.startswith("images/tours/") else None
-    if not c:
-        return ""
-    return (f'<a class="photo-credit" href="{E(c["source"])}" target="_blank" rel="noopener nofollow">'
-            f'Photo: {E(c["author"])}, {E(c["license"])}</a>')
+def photo_credits():
+    """(tour name, credit) for every tour still showing a repo default photo."""
+    out = []
+    for t in TOURS:
+        path = TOUR_PHOTO.get(t["slug"]) or ""
+        c = _tour_credits().get(t["slug"]) if path.startswith("images/tours/") else None
+        if c and t.get("published", True):
+            out.append((t["name"], c))
+    return out
 
 
 def tour_photo(t, root, cls="tour-photo", lazy=True):
@@ -214,7 +214,7 @@ def tour_photo(t, root, cls="tour-photo", lazy=True):
     if not path:
         return ""
     return (f'<img class="{cls}" src="{E(root + path)}" alt="{E(t["name"])}"'
-            + (' loading="lazy"' if lazy else "") + ">" + photo_credit(t))
+            + (' loading="lazy"' if lazy else "") + ">")
 
 
 def config_script(root):
@@ -370,7 +370,7 @@ def footer(root, is_index=False):
     </div>
     <div class="footer-bottom">
       <p>&copy; 2026 {E(company_name())}. All rights reserved.</p>
-      <p class="footer-legal"><a href="{root}terms.html">Terms &amp; conditions</a> <span aria-hidden="true">·</span> <a href="{root}privacy.html">Privacy policy</a></p>
+      <p class="footer-legal"><a href="{root}terms.html">Terms &amp; conditions</a> <span aria-hidden="true">·</span> <a href="{root}privacy.html">Privacy policy</a>{f' <span aria-hidden="true">·</span> <a href="{root}photo-credits.html">Photo credits</a>' if photo_credits() else ""}</p>
       <p>{T("footer.tagline")}</p>{company_line()}
     </div>
   </footer>"""
@@ -1475,6 +1475,29 @@ def _paragraphs(key):
                      for p in re.split(r"\n\s*\n", texts.raw(key)) if p.strip())
 
 
+def build_photo_credits():
+    credits = photo_credits()
+    if not credits:
+        return {}
+    rows = "\n".join(
+        f'        <li><strong>{E(name)}</strong>: photo by {E(c["author"])}, '
+        f'<a href="{E(c["source"])}" target="_blank" rel="noopener nofollow">{E(c["license"])}</a>, via Wikimedia Commons. Cropped and resized.</li>'
+        for name, c in credits)
+    body = page_hero("", [("Home", "index.html"), ("Photo credits", None)], "Photo credits",
+                     "Some tour photos are shared by their photographers under Creative Commons licences. Thank you to:") + f"""
+
+    <section class="section">
+      <div class="wrap legal">
+      <ul class="credit-list">
+{rows}
+      </ul>
+      </div>
+    </section>"""
+    return {"photo-credits.html": page(root="", path="photo-credits.html", title="Photo credits | BCH Group",
+                                       description="Credits for the tour photos used on this site.", body=body,
+                                       jsonld=[breadcrumb_ld([("Home", ""), ("Photo credits", "photo-credits.html")])])}
+
+
 def build_legal():
     out = {}
     for slug, (path, h1, title, desc) in LEGAL_PAGES.items():
@@ -1792,7 +1815,7 @@ def build_site(content, out_dir, extra_files=None):
 
     pages = {}
     for builder in (build_tour_pages, build_tours_hub, build_pub_tours, build_golf_trips, build_multi_day, build_calculator, build_destinations, build_blog,
-                    build_fleet, build_business, build_partners, build_help, build_legal):
+                    build_fleet, build_business, build_partners, build_help, build_legal, build_photo_credits):
         pages.update(builder())
     for rel, text in pages.items():
         target = out_dir / rel
