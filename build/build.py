@@ -795,6 +795,12 @@ def build_calculator():
     multi_opts = "".join(f'<option value="{m["slug"]}">{E(m["name"])} ({m["days"]} days)</option>' for m in MULTI_DAY)
     air_opts = "".join(f'<option value="{i}">{E(a["area"])}</option>' for i, a in enumerate(data["airport"]))
     dial = re.search(r'<select name="dial".*?</select>', MODAL, re.S).group(0)
+    def tile(t):
+        img = TOUR_PHOTO.get(t["slug"])
+        media = f'<img src="{E(img)}" alt="" loading="lazy">' if img else '<span class="calc-tile-blank" aria-hidden="true"></span>'
+        return (f'<button type="button" class="calc-tile" data-tour="{t["slug"]}" aria-pressed="false">{media}'
+                f'<span class="calc-tile-text"><b>{E(t["name"])}</b><small>{eur(t["price"])}</small></span></button>')
+    tiles = "".join(tile(t) for t in calc_tours)
     body = page_hero(root, crumbs, T("calc.title"), T("calc.lead")) + f"""
 
     <section class="section calc-section">
@@ -803,6 +809,7 @@ def build_calculator():
           <div class="calc-row">
             <div class="calc-row-head"><span class="calc-num">1</span><div><h3>Day tour</h3><p>{T("calc.row1_desc")}</p></div></div>
             <select id="calc-tour" name="tour" aria-label="Day tour"><option value="">No day tour</option>{tour_opts}</select>
+            <div class="calc-tiles" role="group" aria-label="Pick a day tour" hidden>{tiles}</div>
           </div>
           <div class="calc-row">
             <div class="calc-row-head"><span class="calc-num">2</span><div><h3>Multi-day tour</h3><p>{T("calc.row2_before")} {eur(MULTI_DAY_RATE)} {T("calc.row2_after")}</p></div></div>
@@ -847,10 +854,11 @@ def build_calculator():
           </div>
         </div>
 
-        <aside class="calc-quote">
+        <aside class="calc-quote" id="calc-quote">
           <h3>Your estimated quote</h3>
           <ul class="calc-lines" id="calc-lines"><li class="calc-empty">Choose a tour, trip or transfer to see your price.</li></ul>
           <div class="calc-total"><span>Total</span><strong id="calc-total">–</strong></div>
+          <p class="calc-note">Per vehicle, fixed before you travel.</p>
           <p class="calc-pp" id="calc-pp"></p>
           <div class="calc-request">
             <h4>Send me this quote</h4>
@@ -868,6 +876,7 @@ def build_calculator():
         </aside>
       </form>
       <script id="calc-data" type="application/json">{_ld_dumps(data)}</script>
+      <div class="calc-bar" aria-hidden="true"><span>Estimated total<strong class="calc-bar-total">€0</strong></span><a class="btn btn-primary" href="#calc-quote">See quote</a></div>
     </section>
 
     <section class="section section-mist">

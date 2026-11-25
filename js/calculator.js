@@ -40,9 +40,34 @@
     return out;
   }
 
+  // the total counts to its new value instead of jumping
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let shown = 0, anim = 0;
+  const totalEls = [$('calc-total'), ...document.querySelectorAll('.calc-bar-total')];
+  function countTo(to) {
+    cancelAnimationFrame(anim);
+    const from = shown, t0 = performance.now(), D = 600;
+    if (still || from === to) { shown = to; totalEls.forEach(el => { el.textContent = eur(to); }); return; }
+    const step = (t) => {
+      const k = Math.min(1, (t - t0) / D), e = 1 - Math.pow(1 - k, 3);
+      shown = Math.round(from + (to - from) * e);
+      totalEls.forEach(el => { el.textContent = eur(shown); });
+      if (k < 1) anim = requestAnimationFrame(step);
+    };
+    anim = requestAnimationFrame(step);
+  }
+  const tiles = [...calc.querySelectorAll('.calc-tile')];
+  let prevLabels = [];
+
   function render() {
     daysWrap.hidden = multiSel.value !== 'custom';
     dirSel.hidden = airSel.value === '';
+    tiles.forEach(b => b.setAttribute('aria-pressed', String(b.dataset.tour === tourSel.value)));
+    // a step that has something chosen lights up
+    calc.querySelectorAll('.calc-row').forEach((row, i) => {
+      const on = [tourSel.value !== '', multiSel.value !== '', airSel.value !== '', Number($('calc-hours').value) > 0, true][i];
+      row.classList.toggle('is-set', !!on && i < 4);
+    });
     const items = lines();
     const total = items.reduce((n, [, p]) => n + p, 0);
     const pax = Number($('calc-pax').value);
@@ -56,15 +81,24 @@
       li.innerHTML = '<span></span><strong></strong>';
       li.firstChild.textContent = label;
       li.lastChild.textContent = eur(price);
+      if (!prevLabels.includes(label)) li.classList.add('is-new');
       list.appendChild(li);
     });
-    $('calc-total').textContent = eur(total);
+    prevLabels = items.map(([l]) => l);
+    countTo(total);
+    calc.classList.toggle('has-total', total > 0);
     $('calc-pp').textContent = total
       ? `${pax} ${pax === 1 ? 'passenger' : 'passengers'}, about ${eur(Math.round(total / pax))} per person`
       : '';
     return { items, total, pax };
   }
 
+  // photo tiles pick the day tour (the select stays the source of truth)
+  tiles.forEach(b => b.addEventListener('click', () => {
+    tourSel.value = tourSel.value === b.dataset.tour ? '' : b.dataset.tour;
+    tourSel.dispatchEvent(new Event('change', { bubbles: true }));
+  }));
+  if (tiles.length) calc.querySelector('.calc-tiles').hidden = false;
   calc.addEventListener('change', render);
   calc.addEventListener('paxchange', render);
   calc.addEventListener('reset', () => setTimeout(render));
@@ -99,5 +133,18 @@
   $('calc-wa').addEventListener('click', () => {
     if (!hasSelection()) return;
     sendWhatsApp(calc, statusEl, "Hi BCH Group, I'd like a fixed quote for:", quoteRows());
+  });
+})();
+
+// Phones: show the floating total while the quote panel is off screen
+(() => {
+  const bar = document.querySelector('.calc-bar');
+  const quote = document.getElementById('calc-quote');
+  if (!bar || !quote || !('IntersectionObserver' in window)) return;
+  bar.removeAttribute('aria-hidden');
+  new IntersectionObserver(([en]) => bar.classList.toggle('is-on', !en.isIntersecting), { threshold: 0.05 }).observe(quote);
+  bar.querySelector('a').addEventListener('click', (e) => {
+    e.preventDefault();
+    quote.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
   });
 })();

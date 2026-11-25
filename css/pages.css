@@ -622,3 +622,67 @@
 .site-footer .footer-cta-actions .btn-primary, .site-footer .footer-cta-actions .btn-primary:hover { color: #111; }
 .site-footer ul a { position: relative; transition: color .2s, transform .25s var(--ease-out); }
 .site-footer ul a:hover { text-decoration: none; transform: translateX(3px); color: var(--taxi); }
+
+/* ── Price calculator: step cards, photo tiles, a live total ── */
+.calc-main { gap: 12px; }
+.calc-row, .calc-row:first-child {
+  border: 0; border-radius: var(--r-card); padding: 20px; background: var(--surface);
+  box-shadow: inset 0 0 0 1px var(--hair); transition: box-shadow .3s, background-color .3s;
+}
+.calc-row.is-set { box-shadow: inset 0 0 0 1px rgba(255, 199, 44, .45); background: linear-gradient(180deg, rgba(255, 199, 44, .05), transparent 70%), var(--surface); }
+.calc-num { transition: background-color .3s, color .3s; }
+.calc-row.is-set .calc-num { background: var(--taxi); color: #111; border-color: var(--taxi); }
+.calc-row h3 { font-family: var(--font-display); font-weight: 400; font-size: 1.6rem; line-height: 1.05; }
+/* tour tiles */
+.calc-row:has(.calc-tiles:not([hidden])) { grid-template-columns: 1fr; }
+.calc-row:has(.calc-tiles:not([hidden])) > select { display: none; }
+.calc-tiles {
+  display: flex; gap: 10px; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none;
+  margin: 4px -20px 0; padding: 4px 20px 6px; scroll-padding-inline: 20px; overscroll-behavior-x: contain;
+}
+.calc-tiles::-webkit-scrollbar { display: none; }
+.calc-tile {
+  position: relative; flex: 0 0 168px; height: 196px; scroll-snap-align: start; overflow: hidden; isolation: isolate;
+  border: 0; border-radius: 14px; padding: 0; cursor: pointer; text-align: left; color: #fff; background: var(--surface-2);
+  box-shadow: inset 0 0 0 1px var(--hair); transition: transform .35s var(--ease-out), box-shadow .25s;
+}
+.calc-tile img, .calc-tile-blank { position: absolute; inset: 0; z-index: -2; width: 100%; height: 100%; object-fit: cover; transition: transform .8s var(--ease-out); }
+.calc-tile::before { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(180deg, transparent 35%, rgba(0, 0, 0, .85)); }
+.calc-tile-text { position: absolute; left: 12px; right: 12px; bottom: 10px; display: grid; gap: 2px; }
+.calc-tile-text b { font-weight: 600; font-size: .95rem; line-height: 1.2; }
+.calc-tile-text small { font-size: .85rem; color: rgba(255, 255, 255, .78); }
+.calc-tile::after {   /* check badge */
+  content: ""; position: absolute; top: 10px; right: 10px; width: 26px; height: 26px; border-radius: 50%;
+  background: var(--taxi) center / 14px no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23111' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7'/%3E%3C/svg%3E");
+  opacity: 0; transform: scale(.5); transition: opacity .2s, transform .3s var(--ease-out);
+}
+.calc-tile[aria-pressed="true"] { box-shadow: inset 0 0 0 2px var(--taxi); }
+.calc-tile[aria-pressed="true"]::after { opacity: 1; transform: none; }
+.calc-tile[aria-pressed="true"] .calc-tile-text small { color: var(--taxi); }
+@media (hover: hover) { .calc-tile:hover { transform: translateY(-3px); } .calc-tile:hover img { transform: scale(1.07); } }
+.calc-tile:focus-visible { outline: 2px solid var(--taxi); outline-offset: 2px; }
+/* the quote panel */
+.calc-quote {
+  border: 0; border-radius: 22px; box-shadow: inset 0 0 0 1px var(--hair);
+  background: radial-gradient(420px 220px at 100% 0%, rgba(255, 199, 44, .14), transparent 70%), var(--surface);
+}
+.calc-quote h3 { font-family: var(--font-display); font-weight: 400; font-size: 1.8rem; }
+.calc-lines li.is-new { animation: calc-line .45s var(--ease-out); }
+@keyframes calc-line { from { opacity: 0; transform: translateX(10px); } }
+.calc-total strong { font-size: 3rem; line-height: 1; font-variant-numeric: tabular-nums; }
+.calc-note { margin: 2px 0 0; font-size: .82rem; color: var(--text-soft); }
+/* phones: the total rides along at the bottom */
+.calc-bar {
+  position: fixed; left: 12px; right: 12px; bottom: 12px; z-index: 40;
+  display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 10px 10px 18px;
+  border-radius: 999px; background: rgba(22, 22, 24, .86); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px);
+  box-shadow: inset 0 0 0 1px var(--line), 0 18px 40px -12px rgba(0, 0, 0, .7);
+  transform: translateY(140%); transition: transform .45s var(--ease-out);
+}
+.calc-bar span { display: grid; font-size: .74rem; color: var(--text-soft); line-height: 1.2; }
+.calc-bar strong { font-family: var(--font-display); font-weight: 400; font-size: 1.6rem; color: var(--taxi); }
+.calc-bar .btn { min-height: 44px; border-radius: 999px; padding: 0 18px; }
+.calc-section:has(.calc.has-total) .calc-bar.is-on { transform: none; }
+@media (min-width: 900px) { .calc-bar { display: none; } .calc-tile { flex-basis: 184px; } }
+@media (prefers-reduced-motion: reduce) { .calc-bar, .calc-tile, .calc-tile img { transition: none; } .calc-lines li.is-new { animation: none; } }
+@media (max-width: 899px) { body:has(.calc-bar.is-on) .whatsapp-fab { opacity: 0; pointer-events: none; transform: translateY(20px); } }
