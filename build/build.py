@@ -876,7 +876,7 @@ def build_calculator():
         </aside>
       </form>
       <script id="calc-data" type="application/json">{_ld_dumps(data)}</script>
-      <div class="calc-bar" aria-hidden="true"><span>Estimated total<strong class="calc-bar-total">€0</strong></span><a class="btn btn-primary" href="#calc-quote">See quote</a></div>
+      <div class="calc-bar" aria-hidden="true"><span>Estimated total<strong class="calc-bar-total">–</strong></span><a class="btn btn-primary" href="#calc-quote">See quote</a></div>
     </section>
 
     <section class="section section-mist">
