@@ -1151,7 +1151,7 @@ document.querySelectorAll('.fleet-mini').forEach(card => {
 
 // ── Shared: pointer light on cards, calm scroll reveals ──
 (function () {
-  document.querySelectorAll('.tour-card, .svc-card, .multi-card').forEach(card => {
+  document.querySelectorAll('.tour-card, .svc-card, .multi-card, .tile').forEach(card => {
     card.addEventListener('pointermove', (e) => {
       const r = card.getBoundingClientRect();
       card.style.setProperty('--mx', `${e.clientX - r.left}px`);

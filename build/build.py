@@ -754,7 +754,7 @@ def build_multi_day():
     crumbs = [("Home", "index.html"), ("Multi-day tours", None)]
     notes = "".join(f"\n          <li>{x}</li>" for x in T_lines("multi.notes"))
     body = page_hero(root, crumbs, T("multi.title"),
-                     f"{T('multi.lead_before')} {eur(MULTI_DAY_RATE)} {T('multi.lead_after')}", photo="images/hero-van.jpg") + f"""
+                     f"{T('multi.lead_before')} {eur(MULTI_DAY_RATE)} {T('multi.lead_after')}", photo="images/multi-hero.jpg") + f"""
 
     <section class="section">
       <div class="wrap">

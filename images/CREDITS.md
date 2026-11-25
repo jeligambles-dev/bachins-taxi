@@ -19,3 +19,5 @@ Tour photos (images/tours/<slug>.jpg) from Wikimedia Commons under Creative Comm
 Each card and tour page shows the credit on the photo; author, licence and source link are in images/tours/credits.json.
 An owner photo uploaded in /admin replaces the default (and its credit).
 - tours/meath-boyne-pub-trail.jpg is a crop of band-pub.jpg (Unsplash, no credit needed).
+
+- multi-hero.jpg — wide crop of the Ring of Kerry tour photo (Tony Webster, CC BY 2.0; listed on the Photo credits page).

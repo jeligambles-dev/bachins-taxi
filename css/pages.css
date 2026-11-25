@@ -686,3 +686,47 @@
 @media (min-width: 900px) { .calc-bar { display: none; } .calc-tile { flex-basis: 184px; } }
 @media (prefers-reduced-motion: reduce) { .calc-bar, .calc-tile, .calc-tile img { transition: none; } .calc-lines li.is-new { animation: none; } }
 @media (max-width: 899px) { body:has(.calc-bar.is-on) .whatsapp-fab { opacity: 0; pointer-events: none; transform: translateY(20px); } }
+
+/* ── Tiles (Business offer, Partners "what you get"): same cards as the rest ── */
+.bento { counter-reset: tile; }
+.tile {
+  position: relative; isolation: isolate; overflow: hidden; border: 0; border-radius: var(--r-card);
+  box-shadow: inset 0 0 0 1px var(--hair); transition: transform .45s var(--ease-out);
+  background: linear-gradient(180deg, rgba(255, 255, 255, .025), transparent 60%), var(--surface);
+}
+.tile::after {
+  content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; opacity: 0;
+  background: radial-gradient(360px circle at var(--mx, 50%) var(--my, 0%), rgba(255, 199, 44, .1), transparent 45%);
+  box-shadow: inset 0 0 0 1px rgba(255, 199, 44, .26); transition: opacity .3s;
+}
+@media (hover: hover) { .tile:hover { transform: translateY(-3px); } .tile:hover::after { opacity: 1; } }
+.tile h3 { font-family: var(--font-display); font-weight: 400; font-size: 1.65rem; line-height: 1.05; margin-bottom: 8px; }
+.tile-promise { counter-increment: tile; padding-top: 22px; }
+.tile-promise h3::before {
+  content: counter(tile, decimal-leading-zero); display: block; width: auto; height: auto; background: none;
+  margin-bottom: 18px; font-family: var(--font-body); font-size: .78rem; font-weight: 600; letter-spacing: var(--label); color: var(--taxi);
+}
+.tile-lg {
+  background: radial-gradient(520px 260px at 0% 0%, rgba(255, 199, 44, .12), transparent 70%), var(--surface-2);
+}
+.tile-lg h3 { font-size: clamp(2rem, 1.5rem + 1.6vw, 2.8rem); line-height: 1; }
+@media (min-width: 900px) { .bento-three .tile-promise { min-height: 170px; display: flex; flex-direction: column; justify-content: space-between; } }
+
+/* ── Step lists (Partners "How it works", calculator): numbered cards on a line ── */
+.steps-list { gap: 12px; }
+.steps-list li {
+  padding: 22px 22px 22px 22px; border-radius: var(--r-card); background: var(--surface);
+  box-shadow: inset 0 0 0 1px var(--hair); line-height: 1.55;
+}
+.steps-list li::before {
+  position: static; display: grid; width: 40px; height: 40px; margin-bottom: 14px;
+  font-family: var(--font-display); font-weight: 400; font-size: 1.35rem; box-shadow: 0 0 0 6px rgba(255, 199, 44, .12);
+}
+.steps-list strong { margin-bottom: 4px; font-family: var(--font-display); font-weight: 400; font-size: 1.5rem; line-height: 1.1; }
+@media (min-width: 900px) {
+  .steps-list:not(.steps-col) li:not(:last-child)::after {   /* thin line linking the steps */
+    content: ""; position: absolute; top: 42px; left: 70px; right: -12px; height: 1px;
+    background: linear-gradient(90deg, rgba(255, 199, 44, .5), rgba(255, 199, 44, 0));
+  }
+}
+.steps-col li { padding-left: 22px; }
