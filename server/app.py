@@ -12,7 +12,7 @@ from werkzeug.security import safe_join
 from content import resolve_redirect
 from server.admin import bp as admin_bp
 from server.admin.auth import LoginLimiter
-from server import places
+from server import bookings, places
 from server.publish import Publisher
 from server.store import Store
 
@@ -33,7 +33,8 @@ def _cache_control(rel: str, is_html: bool) -> str:
 
 
 def create_app(store, site_root, *, admin_password, secret_key, testing=False,
-               google_maps_api_key=None):
+               google_maps_api_key=None, resend_api_key=None, bookings_to=None,
+               bookings_from=None, canonical_host=None):
     # No app-wide static route; the admin blueprint serves server/static/
     # at /admin/static/.
     app = Flask(__name__, static_folder=None)
@@ -62,6 +63,8 @@ def create_app(store, site_root, *, admin_password, secret_key, testing=False,
     app.register_blueprint(admin_bp)
     # Address search proxy; the key stays on the server.
     places.init_app(app, google_maps_api_key)
+    # Booking forms: saved, then emailed through Resend (key stays on the server).
+    bookings.init_app(app, resend_api_key, bookings_to, bookings_from)
 
     @app.errorhandler(413)
     def too_big(_e):
@@ -72,6 +75,16 @@ def create_app(store, site_root, *, admin_password, secret_key, testing=False,
             resp.headers["Cache-Control"] = "no-store"
             return resp
         return Response("Payload too large", status=413, mimetype="text/plain")
+
+    if canonical_host:
+        @app.before_request
+        def _canonical():
+            # Send every other host (e.g. the old *.up.railway.app address) to the
+            # real domain so Google indexes one site. /health stays for Railway.
+            if request.host != canonical_host and request.path != "/health":
+                qs = request.query_string.decode()
+                return redirect(f"https://{canonical_host}{request.path}" + (f"?{qs}" if qs else ""),
+                                code=301)
 
     @app.get("/health")
     def health():
@@ -133,4 +146,8 @@ def create_app_from_env():
         raise RuntimeError("DATABASE_URL is required")
     return create_app(Store(dsn), Path(os.environ.get("SITE_ROOT", "/tmp/bch-site")),
                       admin_password=password, secret_key=secret,
-                      google_maps_api_key=os.environ.get("GOOGLE_MAPS_API_KEY") or None)
+                      google_maps_api_key=os.environ.get("GOOGLE_MAPS_API_KEY") or None,
+                      resend_api_key=os.environ.get("RESEND_API_KEY") or None,
+                      bookings_to=os.environ.get("BOOKINGS_TO") or None,
+                      bookings_from=os.environ.get("BOOKINGS_FROM") or None,
+                      canonical_host=os.environ.get("CANONICAL_HOST") or None)

@@ -1,0 +1,26 @@
+{% extends "admin/base.html" %}
+{% block title %}Bookings{% endblock %}
+{% block content %}
+<h1>Bookings</h1>
+<p class="hint">Every request sent through the website's booking and enquiry forms, newest first. WhatsApp bookings go straight to your phone and aren't listed here.</p>
+{% for e in items %}
+<div class="card">
+  <p><strong>{{ e.subject }}</strong><br><span class="hint">{{ e.when }}</span></p>
+  {% if e.warning %}<p class="badge off">{{ e.warning }}</p>{% endif %}
+  <table class="booking">
+    {% for f in e.fields %}
+    <tr><th>{{ f[0] }}</th><td>{%- if f[0] == 'Email' and e.reply_to -%}<a href="mailto:{{ e.reply_to }}">{{ f[1] }}</a>{%- elif f[0] == 'Phone' -%}<a href="tel:{{ f[1] | replace(' ', '') }}">{{ f[1] }}</a>{%- else -%}{{ f[1] }}{%- endif -%}</td></tr>
+    {% endfor %}
+  </table>
+  <details class="delete">
+    <summary>Delete…</summary>
+    <form method="post" action="/admin/bookings/{{ e.id }}/delete">
+      <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+      <button type="submit" class="btn dark">Yes, delete this booking</button>
+    </form>
+  </details>
+</div>
+{% else %}
+<p class="hint">No bookings yet. They appear here as soon as someone sends the form on the website.</p>
+{% endfor %}
+{% endblock %}

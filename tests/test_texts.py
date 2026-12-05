@@ -8,7 +8,7 @@ from content import default_content, merge
 
 NEW = {"email": "new@x.ie", "phone": "+353861112222",
        "phone_display": "+353 86 111 2222", "whatsapp_number": "353861112222"}
-OLD = ("bachintaxi@gmail.com", "0330046", "353870330046")
+OLD = ("booking@bchgroup.ie", "0330046", "353870330046")
 
 
 def _content(texts_=None, settings=None):
@@ -53,7 +53,10 @@ def test_registry_covers_build_py_copy():
         assert key in d, key
     assert d["included.day"]["multiline"] is True
     assert d["home.hero_title"]["group"] == "Home page"
-    assert all(v["default"].strip() for v in d.values())
+    # Every default has text, except the optional company details, which stay
+    # blank (and hidden on the site) until the owner fills them in.
+    assert all(v["default"].strip() for k, v in d.items() if not k.startswith("company."))
+    assert all(not v["default"] for k, v in d.items() if k.startswith("company."))
 
 
 def test_included_override_lines(tmp_path):
@@ -65,9 +68,10 @@ def test_included_override_lines(tmp_path):
 def test_default_build_text_matches_before(tmp_path):
     build.build_site(_content(), tmp_path)
     s = (tmp_path / "index.html").read_text()
-    assert "<h1>Taxis and tours <span>across Ireland</span></h1>" in s
-    assert "How far in advance should I book?" in s
-    assert "For airport transfers and early morning pickups, we recommend booking at least 24 hours in advance." in s
+    assert "<h1>Arrive the way <span>you planned.</span></h1>" in s
+    h = (tmp_path / "help.html").read_text()
+    assert "How far in advance should I book?" in h
+    assert "For airport transfers and early morning pickups, we recommend booking at least 24 hours in advance." in h
 
 
 def test_contact_change_everywhere(tmp_path):
@@ -120,7 +124,7 @@ def test_texts_with_braces_cannot_forge_tokens(tmp_path):
 def test_faq_override_updates_jsonld(tmp_path):
     build.build_site(_content({"home.faq_question_3": 'Cards "ok"?',
                                "home.faq_answer_3": "Yes & no"}), tmp_path)
-    s = (tmp_path / "index.html").read_text()
+    s = (tmp_path / "help.html").read_text()
     blocks = re.findall(r'<script type="application/ld\+json">(.*?)</script>', s, re.S)
     faq = [json.loads(b) for b in blocks if "FAQPage" in b][0]
     assert faq["mainEntity"][2]["name"] == 'Cards "ok"?'

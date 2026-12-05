@@ -1,4 +1,5 @@
-"""Postgres store: owner content overrides (one jsonb row per section) and photos."""
+"""Postgres store: owner content overrides (one jsonb row per section), photos
+and booking enquiries from the public forms."""
 import hashlib
 import uuid
 from typing import Any
@@ -22,6 +23,14 @@ create table if not exists photos (
     original_name text,
     data bytea not null,
     created_at timestamptz not null default now()
+);
+create table if not exists enquiries (
+    id bigserial primary key,
+    created_at timestamptz not null default now(),
+    subject text not null,
+    fields jsonb not null,
+    reply_to text,
+    email_status text not null default 'pending'
 );
 """
 
@@ -126,3 +135,28 @@ class Store:
     def delete_photo(self, photo_id: str) -> None:
         with self.pool.connection() as conn:
             conn.execute("delete from photos where id = %s", (photo_id,))
+
+    # ── Booking enquiries ────────────────────────────────────────────────────
+
+    def add_enquiry(self, subject: str, fields: list, reply_to: str | None) -> int:
+        with self.pool.connection() as conn:
+            row = conn.execute(
+                "insert into enquiries (subject, fields, reply_to) values (%s, %s, %s) "
+                "returning id", (subject, Jsonb(fields), reply_to)).fetchone()
+        return row["id"]
+
+    def set_enquiry_email_status(self, enquiry_id: int, status: str) -> None:
+        with self.pool.connection() as conn:
+            conn.execute("update enquiries set email_status = %s where id = %s",
+                         (status, enquiry_id))
+
+    def list_enquiries(self, limit: int = 200) -> list[dict]:
+        with self.pool.connection() as conn:
+            return conn.execute(
+                "select id, created_at, subject, fields, reply_to, email_status "
+                "from enquiries order by created_at desc, id desc limit %s", (limit,)
+            ).fetchall()
+
+    def delete_enquiry(self, enquiry_id: int) -> None:
+        with self.pool.connection() as conn:
+            conn.execute("delete from enquiries where id = %s", (enquiry_id,))

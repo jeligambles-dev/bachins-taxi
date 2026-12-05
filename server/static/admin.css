@@ -76,3 +76,11 @@ html { scroll-padding-bottom:80px; }
 :focus-visible { outline:2px solid var(--gold); outline-offset:2px; }
 .btn.dark, button.btn.dark[type=submit] { background:var(--on-gold); color:var(--gold); }
 .banner { margin-bottom:16px; }
+
+/* Bookings */
+table.booking { border-collapse:collapse; width:100%; }
+table.booking th { text-align:left; vertical-align:top; padding:4px 12px 4px 0; width:35%; font-weight:600; opacity:.8; }
+table.booking td { padding:4px 0; white-space:pre-wrap; overflow-wrap:anywhere; }
+table.booking a { color:var(--gold); }
+details.delete summary { cursor:pointer; min-height:44px; display:flex; align-items:center; opacity:.8; }
+p.badge.off { margin:0; align-self:flex-start; }

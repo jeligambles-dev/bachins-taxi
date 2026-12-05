@@ -12,11 +12,18 @@ from .forms import publish, publisher, too_long
 _EMAIL = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 _PHONE = re.compile(r"^\+?[0-9 ]{7,20}$")
 _WHATSAPP = re.compile(r"^[0-9]{7,15}$")
-FIELDS = ("phone", "phone_display", "email", "whatsapp_number")
+_FACEBOOK = re.compile(r"^https://(www\.|m\.)?facebook\.com/[^\s\"<>]+$")
+# Review links Google hands out: g.page/r/…/review, maps.app.goo.gl/…,
+# search.google.com/local/writereview?…, or a google.<tld> Maps/Search page.
+_GOOGLE_REVIEW = re.compile(
+    r"^https://(g\.page|maps\.app\.goo\.gl|goo\.gl|search\.google\.com|(www\.)?google\.[a-z]{2,3}(\.[a-z]{2})?)/[^\s\"<>]*$")
+FIELDS = ("phone", "phone_display", "email", "whatsapp_number", "facebook_url", "google_review_url")
 
 
 def _mutator(form):
     vals = {k: form.get(k, "").strip() for k in FIELDS}
+    has_fb = "facebook_url" in form   # older forms without the field keep it
+    has_gr = "google_review_url" in form
 
     def mutate(view):
         # fields this tab didn't change keep their fresh value (another tab
@@ -25,6 +32,10 @@ def _mutator(form):
             orig = form.get("o__" + k)
             if orig is not None and orig.strip() == vals[k]:
                 vals[k] = (view["settings"].get(k) or "").strip()
+        if not has_fb:
+            vals["facebook_url"] = (view["settings"].get("facebook_url") or "").strip()
+        if not has_gr:
+            vals["google_review_url"] = (view["settings"].get("google_review_url") or "").strip()
         errors = [e for k in FIELDS if (e := too_long(vals[k], k.replace("_", " ").capitalize()))]
         if not _PHONE.match(vals["phone"]):
             errors.append("Phone number must be 7 to 20 digits or spaces, optionally "
@@ -36,21 +47,16 @@ def _mutator(form):
         if not _WHATSAPP.match(vals["whatsapp_number"]):
             errors.append("WhatsApp number must be digits only, 7 to 15 of them "
                           "(country code, no + or spaces, e.g. 353870330046)")
+        if vals["facebook_url"] and not _FACEBOOK.match(vals["facebook_url"]):
+            errors.append("Facebook page must be a facebook.com link starting with https:// "
+                          "(e.g. https://www.facebook.com/yourpage), or empty to hide it")
+        if vals["google_review_url"] and not _GOOGLE_REVIEW.match(vals["google_review_url"]):
+            errors.append("Google review link must be the link Google gives you, starting with https:// "
+                          "(e.g. https://g.page/r/…/review), or empty to hide the button")
         if errors:
             raise ValidationError(errors)
-        out = {"settings": {**view["settings"], **vals}}
-        if vals["email"].lower() != (view["settings"].get("email") or "").lower():
-            out["flags"] = {**view.get("flags", {}), "email_unconfirmed": vals["email"]}
-        return out
+        return {"settings": {**view["settings"], **vals}}
     return mutate
-
-
-def banner_email(content):
-    """The address awaiting confirmation, or None."""
-    flag = content.get("flags", {}).get("email_unconfirmed")
-    if not flag:
-        return None
-    return flag if isinstance(flag, str) else content["settings"]["email"]
 
 
 @bp.route("/contact", methods=["GET", "POST"])
@@ -68,17 +74,5 @@ def contact():
     orig = {k: (request.form.get("o__" + k, c["settings"].get(k, ""))
                 if request.method == "POST" else c["settings"].get(k, ""))
             for k in FIELDS}
-    return render_template("admin/settings.html", vals=vals, orig=orig, errors=errors,
-                           email_unconfirmed=banner_email(c))
+    return render_template("admin/settings.html", vals=vals, orig=orig, errors=errors)
 
-
-@bp.post("/contact/confirm")
-@login_required
-def contact_confirm():
-    errors = publish(lambda v: {"flags": {k: x for k, x in v.get("flags", {}).items()
-                                          if k != "email_unconfirmed"}})
-    if errors:
-        flash_err(errors[0])
-    else:
-        flash_ok("Thanks. Booking email marked as confirmed.")
-    return redirect("/admin/")

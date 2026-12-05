@@ -45,10 +45,12 @@ def test_fleet_page_cards(tmp_path):
     h = read(tmp_path, "fleet.html")
     for name in ("Executive saloon", "Premium MPV", "8-seater van", "Minibus / coach"):
         assert name.replace("/", "/") in h
-    assert "Mercedes E-Class or similar" in h
+    assert "Ford Transit Custom" in h                 # example line shows when set
+    assert "E-Class" not in h and "V-Class" not in h  # saloon and MPV have none by default
+    assert '<p class="tour-meta"></p>' not in h       # and an empty one renders nothing
     assert "index.html?vehicle=saloon#booking" in h
     assert "Book this vehicle" in h
-    assert 'src="images/fleet-van.jpg"' in h
+    assert 'src="images/fleet-van.jpg?v=' in h
 
 
 def test_hidden_vehicle_not_listed_anywhere(tmp_path):
@@ -70,7 +72,7 @@ def test_vehicle_file_photo_used_when_present(tmp_path):
     f.write_bytes(b"\xff\xd8\xff\xd9")
     try:
         _build(tmp_path, _fleet({"slug": "zz-test-car", "name": "Test Car", "passengers": 2}))
-        assert 'src="images/fleet-zz-test-car.jpg"' in read(tmp_path, "fleet.html")
+        assert 'src="images/fleet-zz-test-car.jpg?v=' in read(tmp_path, "fleet.html")
     finally:
         f.unlink()
 
@@ -117,18 +119,18 @@ def test_booking_card_vehicle_choice(tmp_path):
     assert "This vehicle takes up to" not in h   # hint text lives in main.js
 
 
-def test_homepage_strip_teasers_and_four_faqs(tmp_path):
+def test_homepage_strip_teasers_and_no_faq(tmp_path):
     _build(tmp_path)
     h = read(tmp_path, "index.html")
     strip = h[h.index('id="fleet-strip"'):]
     strip = strip[:strip.index("</section>")]
-    assert strip.count('class="fleet-mini') == 4 and "fleet.html" in strip
+    assert strip.count('<article class="showcase-item') == 4 and "fleet.html" in strip
     assert 'href="business.html"' in h and 'href="partners.html"' in h
-    assert h.count('<details class="faq-item">') == 4
-    assert 'href="help.html"' in h[h.index('id="faq"'):]
+    # The questions moved to the Help page (2026-11-25); the home page has none.
+    assert 'class="faq-item"' not in h and 'id="faq"' not in h
     ld = [json.loads(b) for b in re.findall(r'<script type="application/ld\+json">(.*?)</script>', h, re.S)]
-    faq = next(b for b in ld if b["@type"] == "FAQPage")
-    assert len(faq["mainEntity"]) == 4
+    assert not any(b["@type"] == "FAQPage" for b in ld)
+    assert "How far in advance should I book?" in read(tmp_path, "help.html")
 
 
 def test_help_has_full_faq_and_contact(tmp_path):

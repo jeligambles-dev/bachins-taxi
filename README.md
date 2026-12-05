@@ -1,4 +1,4 @@
-# BCH Taxi website
+# BCH Group website
 
 A Flask server that builds the public site from the database and serves it, plus an owner admin at `/admin`. Hosted on Railway (Dockerfile, one gunicorn worker).
 
@@ -46,13 +46,16 @@ TEST_DATABASE_URL=postgresql:///bch_taxi_test .venv/bin/pytest -q
 | `SECRET_KEY` | Signs session cookies; use a long random value |
 | `SITE_ROOT` | Where releases are built (default `/tmp/bch-site`) |
 | `GOOGLE_MAPS_API_KEY` | Optional. Google Places (New) key for the From/To address search, used only by the server (`/api/places/*`). Restrict it to the Places API. Without it the site falls back to OpenStreetMap search. |
+| `RESEND_API_KEY` | Optional. Resend key (sending-only is enough) for booking emails. Without it bookings are still saved in `/admin/bookings`. The sending domain (bchgroup.ie) must be verified in Resend. |
+| `BOOKINGS_TO` | Optional. Comma-separated addresses for booking alerts. Defaults to the Contact email in admin. |
+| `BOOKINGS_FROM` | Optional. Sender, default `BCH Group <website@bchgroup.ie>`. |
 | `PORT` | Set by Railway |
 
 ## Admin
 
 - URL: `/admin`. One login, no history or undo.
 - Change the password: set the Railway variable `ADMIN_PASSWORD` on service `web` and redeploy. This also logs out every existing session.
-- Booking emails: the booking forms post to `https://formsubmit.co/ajax/<email from admin>`. The first time an email is set (or changed), FormSubmit sends a confirmation email to that address. Click the link in it once, or bookings will not be delivered. Send a test booking after changing the address.
+- Booking emails: the booking and enquiry forms post to `/api/enquiry` (`server/bookings.py`). Each request is saved in Postgres (`/admin/bookings`), emailed to `BOOKINGS_TO` (or the admin Contact email) through Resend, and a confirmation copy goes to the customer when they gave an email. Email failures never lose a booking: it is still listed in admin with a warning.
 
 ## Editing defaults in code
 

@@ -64,7 +64,12 @@ TEXTS = {
     # ── Footer ───────────────────────────────────────────────────────────────
     "footer.about": ("Footer", "About paragraph",
                      "Private transport across Ireland: taxis, Dublin Airport transfers, business travel and private tours. Executive saloons to minibuses, fixed prices, available 24/7."),
+    "build.title": ("Tours page", "'Build your own trip' card: heading", "Build your own trip"),
+    "build.text": ("Tours page", "'Build your own trip' card: text",
+                   "Mix a day tour, a multi-day route, airport transfers and extra hours, and watch the price add up as you go."),
+    "build.button": ("Tours page", "'Build your own trip' card: button", "Open the price calculator"),
     "footer.tagline": ("Footer", "Bottom line", "Executive saloons to minibuses. Dublin, Meath and all of Ireland."),
+    "footer.cta_title": ("Footer", "Big heading at the top of the footer", "Where to next?"),
 
     # ── Tours page ───────────────────────────────────────────────────────────
     "tours.title": ("Tours page", "Main heading", "Private tours of Ireland"),
@@ -123,7 +128,7 @@ TEXTS = {
     "calc.row2_before": ("Calculator page", "Step 2 description: text before the daily rate",
                          "Same driver and van for the whole trip,"),
     "calc.row2_after": ("Calculator page", "Step 2 description: text after the daily rate", "per day."),
-    "calc.row3_desc": ("Calculator page", "Step 3 description", "Fixed fares to and from Dublin Airport."),
+    "calc.row3_desc": ("Calculator page", "Step 3 description", "Pick your area or type your address to see the fixed fare to or from Dublin Airport."),
     "calc.row4_before": ("Calculator page", "Step 4 description: text before the hourly rate",
                          "More time on any tour,"),
     "calc.row4_after": ("Calculator page", "Step 4 description: text after the hourly rate", "per hour."),
@@ -171,14 +176,13 @@ TEXTS = {
     "home.partner_title": ("Home page", "Partners row: heading", "For partners"),
     "home.partner_text": ("Home page", "Partners row: text", "Hotels, agents and planners: reliable transfers for your guests."),
     "home.partner_button": ("Home page", "Partners row: button", "Become a partner"),
-    "home.faq_all": ("Home page", "Questions: link to the Help centre", "More answers in the Help centre"),
 
     # ── Fleet page ───────────────────────────────────────────────────────────
     "fleet.title": ("Fleet page", "Main heading", "Our fleet"),
     "fleet.lead": ("Fleet page", "Intro paragraph",
                    "From a single traveller to a whole wedding party, choose the vehicle that fits. Photos and models are examples, and we'll confirm the exact vehicle when you book."),
     "fleet.description": ("Fleet page", "Search-engine description",
-                          "The BCH Taxi fleet: executive saloon, premium MPV, wheelchair-accessible 8-seater van and minibus or coach for groups, in Dublin, Meath and across Ireland."),
+                          "The BCH Group fleet: executive saloon, premium MPV, wheelchair-accessible 8-seater van and minibus or coach for groups, in Dublin, Meath and across Ireland."),
     "fleet.book_button": ("Fleet page", "Vehicle button", "Book this vehicle"),
     "fleet.empty": ("Fleet page", "Message when no vehicles are listed",
                     "Tell us what you need and we'll arrange the right vehicle."),
@@ -255,11 +259,11 @@ TEXTS = {
     "business.faq_a7": ('Business page', 'Answer 7', 'Yes. Regular runs such as staff commutes or weekly airport trips can be set up as a schedule.'),
 
     # ── Partners page ────────────────────────────────────────────────────────
-    "partners.title": ("Partners page", "Main heading", "Partner with BCH Taxi"),
+    "partners.title": ("Partners page", "Main heading", "Partner with BCH Group"),
     "partners.lead": ("Partners page", "Intro paragraph",
                       "Hotels, travel agents, event planners and tour operators: dependable transfers for your guests and clients."),
     "partners.description": ("Partners page", "Search-engine description",
-                             "Partnerships with BCH Taxi for hotels, travel agents, event planners and tour operators: referral arrangements, reliable guest transfers and priority availability."),
+                             "Partnerships with BCH Group for hotels, travel agents, event planners and tour operators: referral arrangements, reliable guest transfers and priority availability."),
     "partners.gets_title": ("Partners page", "Why partner: heading", "Why partner with us"),
     "partners.gets": ("Partners page", "What partners get (one per line)",
                       "A commission or referral arrangement\nReliable transfers for your guests\nPriority availability"),
@@ -275,7 +279,7 @@ TEXTS = {
     "help.title": ("Help page", "Main heading", "Help centre"),
     "help.lead": ("Help page", "Intro paragraph", "Answers to common questions, and how to reach us."),
     "help.description": ("Help page", "Search-engine description",
-                         "Help for BCH Taxi customers: booking, payment, wheelchair access, airport pickups, areas covered, vehicles and how to change a booking."),
+                         "Help for BCH Group customers: booking, payment, wheelchair access, airport pickups, areas covered, vehicles and how to change a booking."),
     "help.faq_title": ("Help page", "Questions: heading", "Frequently asked questions"),
     "help.contact_title": ("Help page", "Contact: heading", "Contact us"),
     "help.contact_text": ("Help page", "Contact: text", "We answer calls and messages day and night."),
@@ -288,6 +292,19 @@ TEXTS = {
     "help.faq_question_8": ("Help page", "Extra question 2: question", "Can my company open an account?"),
     "help.faq_answer_8": ("Help page", "Extra question 2: answer",
                           "Yes. Send the form on the Business page and we'll set up an account by hand and agree invoicing with you."),
+    # These four were on the home page until 2026-11-25; the keys are kept so earlier edits survive.
+    "home.faq_question_1": ("Help page", "Question: booking ahead (question)", 'How far in advance should I book?'),
+    "home.faq_answer_1": ("Help page", "Question: booking ahead (answer)",
+                          'For airport transfers and early morning pickups, we recommend booking at least 24 hours in advance. For local trips, same-day bookings are usually no problem — just give us a call or WhatsApp.'),
+    "home.faq_question_2": ("Help page", "Question: wheelchair (question)", 'Is the van wheelchair accessible?'),
+    "home.faq_answer_2": ("Help page", "Question: wheelchair (answer)",
+                          'Yes. Our Ford Transit Custom has a built-in wheelchair ramp and secure fastening points. We can accommodate wheelchair users comfortably alongside other passengers.'),
+    "home.faq_question_3": ("Help page", "Question: payments (question)", 'Do you accept card payments?'),
+    "home.faq_answer_3": ("Help page", "Question: payments (answer)",
+                          'We accept both cash and card payments. You can also arrange payment by bank transfer for regular bookings.'),
+    "home.faq_question_4": ("Help page", "Question: areas (question)", 'What areas do you cover?'),
+    "home.faq_answer_4": ("Help page", "Question: areas (answer)",
+                          'We cover all of Dublin and Co. Meath, including Dublin City, Dublin Airport, Dunshaughlin, Dunboyne, Navan and Trim. Our day tours and intercity trips go anywhere in Ireland.'),
     # These two started life on the home page; the keys are kept so earlier edits survive.
     "home.faq_question_5": ("Help page", "Question: groups (question)", "Can I book for a group?"),
     "home.faq_answer_5": ("Help page", "Question: groups (answer)",
@@ -323,6 +340,128 @@ TEXTS = {
     "help.topics_title": ('Help page', 'Topics: heading', 'Browse topics'),
     "help.topics": ('Help page', 'Topics (one per line)', 'Booking and changes\nAirport pickups\nVehicles\nBusiness accounts\nPartners\nContact us'),
 }
+
+
+# ── Company details and legal pages ──────────────────────────────────────────
+# Company details are blank until the owner fills them in; each one shows in
+# the footer (and on the legal pages) only once it is set.
+_EMAIL = "Booking emails"
+# The confirmation email a customer gets after sending a booking form
+# (server/bookings.py). [phone] and [email] become the Contact details.
+TEXTS.update({
+    "email.subject": (_EMAIL, "Confirmation email: subject", "We've received your request – BCH Group"),
+    "email.intro": (_EMAIL, "Confirmation email: message at the top",
+                    "Thanks for your request. We've received it and will be in touch shortly to confirm. "
+                    "If anything changes, call us on [phone]."),
+    "email.request_heading": (_EMAIL, "Confirmation email: heading above their details", "Your request"),
+    "email.signoff": (_EMAIL, "Confirmation email: sign-off at the bottom", "Kind regards,\nBCH Group"),
+})
+
+_COMPANY = "Company details (footer)"
+TEXTS.update({
+    "company.legal_name": (_COMPANY, "Registered business name (e.g. BCH Group Ltd)", ""),
+    "company.number": (_COMPANY, "CRO company number", ""),
+    "company.vat": (_COMPANY, "VAT number", ""),
+    "company.spsv": (_COMPANY, "NTA SPSV licence number", ""),
+    "company.address": (_COMPANY, "Business address", ""),
+})
+
+# Sections: (title, text). Paragraphs in a text are separated by a blank line.
+# [email] and [phone] become links to the contact details (owner text can use them too).
+LEGAL_UPDATED = "9 November 2026"
+LEGAL = {
+    "terms": ("Terms page", [
+        ("Who we are",
+         "This website is run by BCH Group (\"we\", \"us\"), a private transport company based in Ireland. "
+         "These terms apply to every trip you book with us, whether through this website, by phone, by WhatsApp or by email.\n\n"
+         "You can reach us at [email] or [phone]."),
+        ("Booking a trip",
+         "Sending a form on this website is a booking request. Your booking is confirmed only when we reply "
+         "by phone, WhatsApp or email with the time, the vehicle and the price.\n\n"
+         "Please give us correct details: pickup and drop-off addresses, times, the number of passengers and bags, "
+         "flight numbers for airport pickups, and anything we need to know about access or child seats."),
+        ("Prices and payment",
+         "Our prices are for the whole vehicle, not per person. The price we confirm is the price you pay, unless "
+         "the trip changes on the day: for example extra stops, extra time, a different route or more passengers. "
+         "Extra hours on tours are charged at the hourly rate shown on the tour page.\n\n"
+         "You pay on the day by cash or card. Business and regular customers can pay by bank transfer or on a "
+         "monthly invoice, as agreed with us."),
+        ("Changes and cancellations",
+         "To change or cancel a booking, contact us as soon as you can by phone, WhatsApp or email.\n\n"
+         "There is no charge if you cancel more than 24 hours before the pickup time. If you cancel later than that, "
+         "or nobody is at the pickup point, we may charge for the trip or for the costs we have already had."),
+        ("Airport pickups and waiting",
+         "We track your flight and adjust the pickup if it lands early or late, at no extra cost. "
+         "We agree the meeting point with you when you book.\n\n"
+         "If you are delayed for another reason, please tell us. Long waits that were not agreed may be charged."),
+        ("Passengers, luggage and safety",
+         "Everyone must wear a seat belt. Children need a suitable child seat: tell us their ages when you book and "
+         "we will confirm what we can provide.\n\n"
+         "Smoking and vaping are not allowed in our vehicles. The driver may refuse or end a trip if a passenger is "
+         "violent, abusive, or puts the driver or others at risk. Cleaning or repair costs for damage or soiling "
+         "caused by passengers may be charged.\n\n"
+         "Please keep luggage within what you told us when booking, so it fits safely in the vehicle."),
+        ("Wheelchair access",
+         "Our 8-seater van has a built-in ramp and secure fastening points. Please tell us when you book if a "
+         "passenger uses a wheelchair, so we send the right vehicle."),
+        ("Tours",
+         "Tour prices cover the vehicle and driver. Entry tickets, green fees, food and drink are not included "
+         "unless we say so when we confirm."),
+        ("Lost property",
+         "If you leave something in one of our vehicles, contact us. We will keep it safe and help you get it back."),
+        ("Delays and our responsibility",
+         "We always aim to be on time, but we are not responsible for delays caused by traffic, weather, road closures "
+         "or other events outside our control.\n\n"
+         "Nothing in these terms limits your rights under Irish consumer law."),
+        ("Complaints",
+         "If something was not right, tell us at [email] and we will look into it and reply. "
+         "Complaints about licensed small public service vehicles can also be made to the National Transport Authority "
+         "(nationaltransport.ie)."),
+        ("Law",
+         "These terms are governed by the laws of Ireland, and the Irish courts deal with any dispute. "
+         "We may update these terms; the version on this page applies to bookings made after the date shown above."),
+    ]),
+    "privacy": ("Privacy page", [
+        ("Who we are",
+         "BCH Group is responsible for the personal data you give us through this website, by phone, by WhatsApp "
+         "or by email. You can contact us about your data at [email] or [phone]."),
+        ("What we collect",
+         "When you book or send an enquiry we collect your name, phone number and email address, the pickup and "
+         "drop-off addresses, dates and times, the number of passengers and bags, flight numbers, and any notes you add.\n\n"
+         "If you tell us that a passenger uses a wheelchair or needs other help, we use that only to send the right "
+         "vehicle and driver."),
+        ("Why we use it",
+         "We use your details to answer your enquiry, arrange and carry out your trip, contact you about it, and keep "
+         "the accounting records the law requires. We do not use your details for marketing, and we never sell them."),
+        ("Who else sees it",
+         "We use a small number of services to run this website and our bookings:\n\n"
+         "Requests sent through the forms on this website are stored in our booking system and emailed to us by Resend; "
+         "if you give an email address, Resend also sends you a confirmation copy. "
+         "Address suggestions in the booking form come from Google Maps Platform or Photon (OpenStreetMap data, run by Komoot); "
+         "the text you type in an address box is sent to them to find matching places. "
+         "Fonts are loaded from Google Fonts, which sees your IP address when a page loads. "
+         "The website is hosted by Railway. "
+         "If you message us on WhatsApp, WhatsApp (Meta) handles those messages.\n\n"
+         "Your driver sees the details needed for your trip. Some of these services are based outside the European "
+         "Economic Area; they protect data with safeguards such as the EU Standard Contractual Clauses."),
+        ("How long we keep it",
+         "We keep booking and payment records for six years, as Irish tax law requires. "
+         "Enquiries that did not become a booking are deleted within 12 months."),
+        ("Cookies",
+         "This website does not use advertising or tracking cookies, and it does not use analytics. "
+         "The only cookie is in the owner's admin area, to keep the owner signed in."),
+        ("Your rights",
+         "You can ask us for a copy of your data, ask us to correct or delete it, or object to how we use it. "
+         "Email [email] and we will reply within one month.\n\n"
+         "If you are not happy with how we handle your data, you can complain to the Data Protection Commission "
+         "(dataprotection.ie)."),
+    ]),
+}
+for _page, (_group, _sections) in LEGAL.items():
+    TEXTS[f"{_page}.updated"] = (_group, "Last updated (date)", LEGAL_UPDATED)
+    for _n, (_title, _text) in enumerate(_sections, 1):
+        TEXTS[f"{_page}.s{_n}_title"] = (_group, f"Section {_n}: heading", _title)
+        TEXTS[f"{_page}.s{_n}_text"] = (_group, f"Section {_n}: text", _text)
 
 
 # ── Lookup ───────────────────────────────────────────────────────────────────

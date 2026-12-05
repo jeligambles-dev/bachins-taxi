@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generate the BCH Taxi site from build/data.py and build/posts.py.
+"""Generate the BCH Group site from build/data.py and build/posts.py.
 
 Usage:  python3 build/build.py [--out DIR]     (default DIR: dist/)
 
@@ -23,7 +23,7 @@ from urllib.parse import quote
 
 ROOT_DIR = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from data import AREAS      # noqa: E402
+from data import AREAS, SITE_URL as CANONICAL_URL  # noqa: E402
 from content import (KINDS, default_content, merge, price_label,  # noqa: E402
                      price_unit, resolve_redirect, _SLUG_RE)
 from posts import POSTS     # noqa: E402
@@ -55,7 +55,7 @@ TEMPLATE_INDEX = Path(__file__).resolve().parent / "templates" / "index.html"
 
 # Module-level context, (re)bound by build_site() via _configure(). Every
 # builder below reads these names.
-PHONE = PHONE_DISPLAY = EMAIL = WHATSAPP = SITE_URL = ""
+PHONE = PHONE_DISPLAY = EMAIL = WHATSAPP = SITE_URL = FACEBOOK = GOOGLE_REVIEW = ""
 MULTI_DAY_RATE = EXTRA_HOUR_RATE = MAX_PASSENGERS = 0
 CONFIG_JS = CONFIG_VER = ""   # js/config.js text and its cache-busting hash
 TOURS = []          # every tour, published or hidden
@@ -95,7 +95,7 @@ def published(kind=None):
 
 
 def _configure(content):
-    global PHONE, PHONE_DISPLAY, EMAIL, WHATSAPP, SITE_URL
+    global PHONE, PHONE_DISPLAY, EMAIL, WHATSAPP, SITE_URL, FACEBOOK, GOOGLE_REVIEW
     global MULTI_DAY_RATE, EXTRA_HOUR_RATE, MAX_PASSENGERS
     global TOURS, TOUR_BY_SLUG, MULTI_DAY, AIRPORT_FARES, LONG_TRANSFERS
     global MODAL, FAB, CONFIG_JS, CONFIG_VER, REDIRECTS, SLOT_PHOTO, TOUR_PHOTO
@@ -106,7 +106,9 @@ def _configure(content):
     PHONE_DISPLAY = st["phone_display"]
     EMAIL = st["email"]
     WHATSAPP = "https://wa.me/" + st["whatsapp_number"]
-    SITE_URL = st["site_url"]
+    SITE_URL = CANONICAL_URL   # fixed: a stored settings copy must not pin an old host
+    FACEBOOK = (st.get("facebook_url") or "").strip()
+    GOOGLE_REVIEW = (st.get("google_review_url") or "").strip()
     MULTI_DAY_RATE = st["multi_day_rate"]
     EXTRA_HOUR_RATE = st["extra_hour_rate"]
     MAX_PASSENGERS = st["max_passengers"]
@@ -121,6 +123,13 @@ def _configure(content):
     SLOT_PHOTO = {slot: paths[pid] for slot, pid in (content.get("photo_slots") or {}).items()
                   if isinstance(pid, str) and pid in paths}
     TOUR_PHOTO = {t["slug"]: paths[t["photo"]] for t in TOURS if isinstance(t.get("photo"), str) and t["photo"] in paths}
+    # Repo defaults (images/tours/<slug>.jpg, credited in credits.json) for tours
+    # the owner hasn't given their own photo in /admin.
+    for t in TOURS:
+        slug = t.get("slug")
+        if slug not in TOUR_PHOTO and isinstance(slug, str) and _SLUG_RE.match(slug) \
+                and (ROOT_DIR / f"images/tours/{slug}.jpg").is_file():
+            TOUR_PHOTO[slug] = asset(f"images/tours/{slug}.jpg")
     FLEET = list(content.get("fleet") or [])
     VEHICLE_PHOTO = {v["slug"]: paths[v["photo"]] for v in FLEET
                      if isinstance(v.get("photo"), str) and v["photo"] in paths}
@@ -182,6 +191,24 @@ def photo_url(slot, root, default, absolute=True):
     return E(root + path)
 
 
+def _tour_credits():
+    try:
+        return json.loads((ROOT_DIR / "images/tours/credits.json").read_text())
+    except (OSError, ValueError):
+        return {}
+
+
+def photo_credits():
+    """(tour name, credit) for every tour still showing a repo default photo."""
+    out = []
+    for t in TOURS:
+        path = TOUR_PHOTO.get(t["slug"]) or ""
+        c = _tour_credits().get(t["slug"]) if path.startswith("images/tours/") else None
+        if c and t.get("published", True):
+            out.append((t["name"], c))
+    return out
+
+
 def tour_photo(t, root, cls="tour-photo", lazy=True):
     path = TOUR_PHOTO.get(t["slug"])
     if not path:
@@ -195,7 +222,7 @@ def config_script(root):
 
 
 def asset(rel):
-    """css/js path with a content hash, so a deploy busts the browser cache."""
+    """css/js/image path with a content hash, so a deploy busts the browser cache."""
     return f"{rel}?v={hashlib.sha256((ROOT_DIR / rel).read_bytes()).hexdigest()[:8]}"
 
 
@@ -214,8 +241,9 @@ def idx(root, anchor, is_index):
 
 # ── Shared chrome ────────────────────────────────────────────────────────────
 
-BRAND = ('<span class="brand-mark" aria-hidden="true">BCH</span>'
-         '<span class="brand-word">BCH Taxi</span>')
+def brand(root):
+    """The BCH logo (transparent PNG, 2x for sharp screens)."""
+    return f'<img class="brand-logo" src="{root}images/logo.png" alt="BCH Group" width="498" height="192">'
 
 
 NAV_TOURS = (("Day tours", "tours.html", "tours"), ("Pub tours", "pub-tours.html", "pub"),
@@ -244,8 +272,8 @@ def nav(root, is_index=False, active=""):
         li("Help", f"{root}help.html", "help"),
     ])
     return f"""  <nav class="site-nav">
-    <a href="{home}" class="brand" aria-label="BCH Taxi home">
-      {BRAND}
+    <a href="{home}" class="brand" aria-label="BCH Group home">
+      {brand(root)}
     </a>
     <ul class="nav-links" id="nav-links">
 {lis}
@@ -256,14 +284,59 @@ def nav(root, is_index=False, active=""):
   </nav>"""
 
 
+def company_name():
+    """The registered business name if the owner set one, else BCH Group."""
+    return texts.raw("company.legal_name").strip() or "BCH Group"
+
+
+def company_details():
+    """The company facts the owner has filled in, as display strings."""
+    parts = [("company.legal_name", "{}"), ("company.number", "Company no. {}"),
+             ("company.vat", "VAT {}"), ("company.spsv", "SPSV licence {}"),
+             ("company.address", "{}")]
+    return [fmt.format(v) for key, fmt in parts if (v := texts.raw(key).strip())]
+
+
+def company_line():
+    """Footer line with the company facts, or "" when none are set."""
+    facts = company_details()
+    if not facts:
+        return ""
+    return '\n      <p class="footer-company">' + " · ".join(E(f) for f in facts) + "</p>"
+
+
+def facebook_item(cls="", indent="          "):
+    """A list item linking the Facebook page, or "" when none is set."""
+    if not FACEBOOK:
+        return ""
+    c = f' class="{cls}"' if cls else ""
+    return f'\n{indent}<li><a{c} href="{E(FACEBOOK)}" target="_blank" rel="noopener">Facebook</a></li>'
+
+
+def review_item(cls="", indent="          "):
+    """A list item with the "Review us on Google" link, or "" when none is set."""
+    if not GOOGLE_REVIEW:
+        return ""
+    c = f"{cls} review-link".strip()
+    return (f'\n{indent}<li><a class="{c}" href="{E(GOOGLE_REVIEW)}" target="_blank" '
+            f'rel="noopener">Review us on Google</a></li>')
+
+
 def footer(root, is_index=False):
     home = "#" if is_index else root + "index.html"
     return f"""  <footer class="site-footer">
     <div class="footer-top">
-      <a href="{home}" class="brand" aria-label="BCH Taxi home">
-        {BRAND}
+      <a href="{home}" class="brand" aria-label="BCH Group home">
+        {brand(root)}
       </a>
       <p>{T("footer.about")}</p>
+    </div>
+    <div class="footer-cta">
+      <p class="footer-cta-title">{T("footer.cta_title")}</p>
+      <div class="footer-cta-actions">
+        <a class="btn btn-primary" href="{root}index.html#booking"><span>Book a ride</span><span class="i-arrow" aria-hidden="true"></span></a>
+        <a class="btn btn-quiet" href="tel:{E(PHONE)}">{E(PHONE_DISPLAY)}</a>
+      </div>
     </div>
     <div class="footer-grid">
       <div>
@@ -298,13 +371,14 @@ def footer(root, is_index=False):
         <ul class="footer-contact">
           <li><a href="tel:{E(PHONE)}">{E(PHONE_DISPLAY)}</a></li>
           <li><a href="{E(WHATSAPP)}" target="_blank" rel="noopener">WhatsApp</a></li>
-          <li><a href="mailto:{E(EMAIL)}">{E(EMAIL)}</a></li>
+          <li><a href="mailto:{E(EMAIL)}">{E(EMAIL)}</a></li>{facebook_item()}{review_item()}
         </ul>
       </div>
     </div>
     <div class="footer-bottom">
-      <p>&copy; 2026 BCH Taxi</p>
-      <p>{T("footer.tagline")}</p>
+      <p>&copy; 2026 {E(company_name())}. All rights reserved.</p>
+      <p class="footer-legal"><a href="{root}terms.html">Terms &amp; conditions</a> <span aria-hidden="true">·</span> <a href="{root}privacy.html">Privacy policy</a>{f' <span aria-hidden="true">·</span> <a href="{root}photo-credits.html">Photo credits</a>' if photo_credits() else ""}</p>
+      <p>{T("footer.tagline")}</p>{company_line()}
     </div>
   </footer>"""
 
@@ -331,17 +405,17 @@ def page(*, root, title, description, body, active="", path="", jsonld=None, ext
   <meta name="robots" content="{'noindex' if noindex else 'index, follow'}">
   <meta name="theme-color" content="#0B1F19">
   <meta property="og:type" content="website">
-  <meta property="og:site_name" content="BCH Taxi">
+  <meta property="og:site_name" content="BCH Group">
   <meta property="og:locale" content="en_IE">
   <meta property="og:title" content="{E(title)}">
   <meta property="og:description" content="{E(description)}">
-  <meta property="og:image" content="{photo_url('hero', root, 'images/hero.jpg')}">
+  <meta property="og:image" content="{photo_url('hero', root, 'images/hero-van.jpg')}">
   <meta name="twitter:card" content="summary_large_image">{canonical}
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%230a0a0a'/%3E%3Ctext x='32' y='42' font-family='Georgia,serif' font-size='26' font-weight='700' fill='%23c9a84c' text-anchor='middle'%3EBCH%3C/text%3E%3C/svg%3E">
-  <link rel="apple-touch-icon" href="{photo_url('logo', root, 'images/logo.svg', absolute=False)}">
+  <link rel="apple-touch-icon" href="{photo_url('logo', root, 'images/logo-500.png', absolute=False)}">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Instrument+Serif&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="{root}{asset("css/style.css")}">
   <link rel="stylesheet" href="{root}{asset("css/pages.css")}">{ld}
 </head>
@@ -370,7 +444,7 @@ def page(*, root, title, description, body, active="", path="", jsonld=None, ext
 def local_photo(rel):
     """A site image path if that file exists, else None (so pages never link a
     missing photo and fall back to a plain dark panel)."""
-    return rel if rel and (ROOT_DIR / rel).is_file() else None
+    return asset(rel) if rel and (ROOT_DIR / rel).is_file() else None
 
 
 def page_hero(root, crumbs, h1, lead, extra="", photo=None, split=False, slot_photo=None,
@@ -431,7 +505,10 @@ def price_html(t, note=""):
 def tour_card(t, root):
     """Compact card: photo (if any), name, region, duration, price and one Book button."""
     photo = tour_photo(t, root) + "\n        " if t["slug"] in TOUR_PHOTO else ""
-    return f"""      <article class="tour-card{' has-photo' if photo else ''}" data-kind="{t['kind']}">
+    chips = (f'<span class="tour-chips"><span>{E(t["region"])}</span><span>{E(t["duration"])}</span></span>'
+             if photo else "")
+    photo = f'<div class="tour-media">{photo.strip()}{chips}</div>\n        ' if photo else ""
+    return f"""      <article class="tour-card{' has-photo' if photo else ''}" data-kind="{t['kind']}" data-area="{E(t.get('area') or '')}">
         {photo}<div class="tour-body">
           <h3><a href="{root}tours/{t['slug']}.html">{E(t['name'])}</a></h3>
           <p class="tour-meta">{E(t['region'])}<br>{E(t['duration'])}</p>
@@ -442,6 +519,20 @@ def tour_card(t, root):
           <button type="button" class="btn btn-quiet tour-book" data-price="{price_attr(t)}" data-unit="{price_unit(t)}" data-tour="{E(t['name'])}">Book</button>
         </div>
       </article>"""
+
+
+def build_card(root):
+    """Closing card in tour grids: leads to the price calculator."""
+    icon = ('<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="19" r="2.2"/><circle cx="18" cy="5" r="2.2"/>'
+            '<path d="M8.2 19H15a3.5 3.5 0 0 0 0-7H9a3.5 3.5 0 0 1 0-7h6.8"/></svg>')
+    return f"""      <a class="build-card" href="{root}price-calculator.html">
+        <span class="build-icon">{icon}</span>
+        <span class="build-text">
+          <strong>{T("build.title")}</strong>
+          <span>{T("build.text")}</span>
+        </span>
+        <span class="btn btn-primary build-btn">{T("build.button")}<span class="i-arrow" aria-hidden="true"></span></span>
+      </a>"""
 
 
 def multi_card(m, root):
@@ -511,8 +602,8 @@ def build_tour_pages():
             others += [o for o in same_kind if o["fav"] and o not in others]
         else:
             others = same_kind
-        detail_photo = (tour_photo(t, root, "tour-photo tour-photo-lg", lazy=False) + "\n          "
-                        if t["slug"] in TOUR_PHOTO else "")
+        # the tour's photo is the page header, so it isn't repeated in the body
+        detail_photo = ""
         hl = "".join(f"<li>{E(x)}</li>" for x in t["highlights"])
         inc = "".join(f"<li>{x}</li>" for x in T_lines(f"included.{kind}"))
         calc_link = (f'\n          <a class="book-alt" href="{root}price-calculator.html?tour={t["slug"]}">Add extras in the price calculator</a>'
@@ -530,7 +621,7 @@ def build_tour_pages():
 """ if also else ""
         body = page_hero(root, [(n, (root + h) if h else None) for n, h in crumbs],
                          E(t["name"]) + " " + suffix.lower(),
-                         E(t["desc"]), crumbs_below=True) + f"""
+                         E(t["desc"]), crumbs_below=True, slot_photo=TOUR_PHOTO.get(t["slug"])) + f"""
 
     <section class="section tour-detail">
       <div class="wrap detail-grid">
@@ -543,7 +634,7 @@ def build_tour_pages():
             <li><span>Pickup</span>Dublin or Meath</li>
           </ul>
           <button type="button" class="btn btn-primary tour-book" data-price="{price_attr(t)}" data-unit="{unit}" data-tour="{E(t['name'])}">Book this tour</button>
-          <a class="btn btn-quiet" href="{E(WHATSAPP)}?text={quote(f"Hi BCH Taxi, I'd like to ask about the {t['name']} tour.")}" target="_blank" rel="noopener">Ask on WhatsApp</a>{calc_link}
+          <a class="btn btn-quiet" href="{E(WHATSAPP)}?text={quote(f"Hi BCH Group, I'd like to ask about the {t['name']} tour.")}" target="_blank" rel="noopener">Ask on WhatsApp</a>{calc_link}
           <p class="book-group">More than {MAX_PASSENGERS} people? <a href="{root}index.html?service={quote(group_service(), safe='()')}#booking">We can arrange extra vehicles.</a></p>
         </aside>
         <div class="detail-main">
@@ -566,7 +657,7 @@ def build_tour_pages():
             "touristType": "Private group",
             "itinerary": {"@type": "ItemList", "itemListElement": [
                 {"@type": "ListItem", "position": i, "name": h} for i, h in enumerate(t["highlights"], 1)]},
-            "provider": {"@type": "TaxiService", "name": "BCH Taxi", "telephone": PHONE},
+            "provider": {"@type": "TaxiService", "name": "BCH Group", "telephone": PHONE},
         }
         if t["price"] is not None:
             tour_ld["offers"] = {"@type": "Offer", "price": t["price"], "priceCurrency": "EUR",
@@ -577,7 +668,7 @@ def build_tour_pages():
         title = f"{t['name']} {suffix}{origin}"
         if t["price"] is not None:
             title += f" | {price_label(t)} {unit_title}"
-        title += " | BCH Taxi"
+        title += " | BCH Group"
         if kind == "day":
             desc = f"Private {t['name']} day tour from Dublin or Meath in a wheelchair-accessible 8-seater. {t['duration']}"
         else:
@@ -621,11 +712,11 @@ def build_kind_listing(kind, title):
 
 
 def build_pub_tours():
-    return build_kind_listing("pub", "Rural Pub Tours from Dublin & Meath | BCH Taxi")
+    return build_kind_listing("pub", "Rural Pub Tours from Dublin & Meath | BCH Group")
 
 
 def build_golf_trips():
-    return build_kind_listing("golf", "Golf Trips from Dublin & Meath | BCH Taxi")
+    return build_kind_listing("golf", "Golf Trips from Dublin & Meath | BCH Group")
 
 
 def build_tours_hub():
@@ -634,13 +725,21 @@ def build_tours_hub():
     day = published("day")
     n = len(day)
     lead_count = f"{count_word(n)} full-day private tours" if n else "Full-day private tours"
+    areas = [a for a in AREAS if any(t["area"] == a for t in day)]
+    filters = ""
+    if len(areas) > 1:
+        pills = "".join(f'<button type="button" data-area="{E(a)}" aria-pressed="false">{E(a)}</button>' for a in areas)
+        filters = (f'\n        <div class="area-filter" role="group" aria-label="Filter tours by region" hidden>'
+                   f'<span class="tab-ink" aria-hidden="true"></span>'
+                   f'<button type="button" data-area="" aria-pressed="true">All tours</button>{pills}</div>')
     body = page_hero(root, crumbs, T("tours.title"),
                      f"{lead_count} {T('tours.lead')}", photo="images/band-tours.jpg") + f"""
 
     <section class="section">
-      <div class="wrap">
-        <div class="tours-grid">
+      <div class="wrap">{filters}
+        <div class="tours-grid tours-bento">
 {chr(10).join(tour_card(t, root) for t in day)}
+{build_card(root)}
         </div>
         <div class="split-promo">
           <div>
@@ -658,7 +757,7 @@ def build_tours_hub():
 {cta_band(root)}"""
     return {"tours.html": page(
         root=root, active="tours", path="tours.html", jsonld=[breadcrumb_ld([("Home", ""), ("Tours", "tours.html")])],
-        title="Private Day Tours of Ireland from Dublin | BCH Taxi",
+        title="Private Day Tours of Ireland from Dublin | BCH Group",
         description=(f"{n} private day tours from Dublin and Meath: " if n else "Private day tours from Dublin and Meath: ")
         + (", ".join(sample_names(day)) + " and more. " if n else "")
         + f"Per-vehicle prices for up to {MAX_PASSENGERS} people.",
@@ -670,7 +769,7 @@ def build_multi_day():
     crumbs = [("Home", "index.html"), ("Multi-day tours", None)]
     notes = "".join(f"\n          <li>{x}</li>" for x in T_lines("multi.notes"))
     body = page_hero(root, crumbs, T("multi.title"),
-                     f"{T('multi.lead_before')} {eur(MULTI_DAY_RATE)} {T('multi.lead_after')}", photo="images/hero.jpg") + f"""
+                     f"{T('multi.lead_before')} {eur(MULTI_DAY_RATE)} {T('multi.lead_after')}", photo="images/multi-hero.jpg") + f"""
 
     <section class="section">
       <div class="wrap">
@@ -691,7 +790,7 @@ def build_multi_day():
     return {"multi-day-tours.html": page(
         root=root, active="multi", path="multi-day-tours.html",
         jsonld=[breadcrumb_ld([("Home", ""), ("Multi-day tours", "multi-day-tours.html")])],
-        title="Multi-Day Private Tours of Ireland | BCH Taxi",
+        title="Multi-Day Private Tours of Ireland | BCH Group",
         description=f"Private multi-day tours of Ireland with your own driver, from {eur(MULTI_DAY_RATE)} per day for up to {MAX_PASSENGERS} people. Sample routes: West Coast, Kerry, Causeway Coast and the Wild Atlantic Way.",
         body=body)}
 
@@ -709,8 +808,25 @@ def build_calculator():
     }
     tour_opts = "".join(f'<option value="{t["slug"]}">{E(t["name"])} ({eur(t["price"])})</option>' for t in calc_tours)
     multi_opts = "".join(f'<option value="{m["slug"]}">{E(m["name"])} ({m["days"]} days)</option>' for m in MULTI_DAY)
-    air_opts = "".join(f'<option value="{i}">{E(a["area"])}</option>' for i, a in enumerate(data["airport"]))
+    def air_label(a):
+        price = eur(a["to"]) if a["to"] == a["from"] else f'{eur(a["to"])} / {eur(a["from"])}'
+        return f'{E(a["area"])}  ·  {price}'
+    n_local = len(AIRPORT_FARES)
+    air_opts = ('<optgroup label="Dublin and nearby · to / from the airport">'
+                + "".join(f'<option value="{i}">{air_label(a)}</option>' for i, a in enumerate(data["airport"][:n_local]))
+                + "</optgroup>")
+    if data["airport"][n_local:]:
+        air_opts += ('<optgroup label="Longer transfers · each way">'
+                     + "".join(f'<option value="{i}">{air_label(a)}</option>'
+                               for i, a in enumerate(data["airport"]) if i >= n_local)
+                     + "</optgroup>")
     dial = re.search(r'<select name="dial".*?</select>', MODAL, re.S).group(0)
+    def tile(t):
+        img = TOUR_PHOTO.get(t["slug"])
+        media = f'<img src="{E(img)}" alt="" loading="lazy">' if img else '<span class="calc-tile-blank" aria-hidden="true"></span>'
+        return (f'<button type="button" class="calc-tile" data-tour="{t["slug"]}" aria-pressed="false">{media}'
+                f'<span class="calc-tile-text"><b>{E(t["name"])}</b><small>{eur(t["price"])}</small></span></button>')
+    tiles = "".join(tile(t) for t in calc_tours)
     body = page_hero(root, crumbs, T("calc.title"), T("calc.lead")) + f"""
 
     <section class="section calc-section">
@@ -719,6 +835,7 @@ def build_calculator():
           <div class="calc-row">
             <div class="calc-row-head"><span class="calc-num">1</span><div><h3>Day tour</h3><p>{T("calc.row1_desc")}</p></div></div>
             <select id="calc-tour" name="tour" aria-label="Day tour"><option value="">No day tour</option>{tour_opts}</select>
+            <div class="calc-tiles" role="group" aria-label="Pick a day tour" hidden>{tiles}</div>
           </div>
           <div class="calc-row">
             <div class="calc-row-head"><span class="calc-num">2</span><div><h3>Multi-day tour</h3><p>{T("calc.row2_before")} {eur(MULTI_DAY_RATE)} {T("calc.row2_after")}</p></div></div>
@@ -735,7 +852,8 @@ def build_calculator():
           <div class="calc-row">
             <div class="calc-row-head"><span class="calc-num">3</span><div><h3>Airport transfer</h3><p>{T("calc.row3_desc")}</p></div></div>
             <div class="calc-inline">
-              <select id="calc-air" name="air" aria-label="Airport transfer area"><option value="">No airport transfer</option>{air_opts}</select>
+              <select id="calc-air" name="air" aria-label="Your pickup or drop-off area"><option value="">No airport transfer</option>{air_opts}</select>
+              <div class="calc-addr"><input id="calc-addr" name="address" type="text" placeholder="Or type your address or Eircode" autocomplete="off" data-places data-label="Pickup / drop-off address" aria-label="Your address"><p class="calc-addr-hint" id="calc-addr-hint" hidden></p></div>
               <select id="calc-dir" name="dir" aria-label="Direction" hidden>
                 <option value="to">To the airport</option>
                 <option value="from">From the airport</option>
@@ -763,10 +881,11 @@ def build_calculator():
           </div>
         </div>
 
-        <aside class="calc-quote">
+        <aside class="calc-quote" id="calc-quote">
           <h3>Your estimated quote</h3>
           <ul class="calc-lines" id="calc-lines"><li class="calc-empty">Choose a tour, trip or transfer to see your price.</li></ul>
           <div class="calc-total"><span>Total</span><strong id="calc-total">–</strong></div>
+          <p class="calc-note">Per vehicle, fixed before you travel.</p>
           <p class="calc-pp" id="calc-pp"></p>
           <div class="calc-request">
             <h4>Send me this quote</h4>
@@ -784,6 +903,7 @@ def build_calculator():
         </aside>
       </form>
       <script id="calc-data" type="application/json">{_ld_dumps(data)}</script>
+      <div class="calc-bar" aria-hidden="true"><span>Estimated total<strong class="calc-bar-total">–</strong></span><a class="btn btn-primary" href="#calc-quote">See quote</a></div>
     </section>
 
     <section class="section section-mist">
@@ -800,9 +920,9 @@ def build_calculator():
     return {"price-calculator.html": page(
         root=root, active="prices", path="price-calculator.html",
         jsonld=[breadcrumb_ld([("Home", ""), ("Price calculator", "price-calculator.html")])],
-        title="Tour & Taxi Price Calculator | Instant Quote | BCH Taxi",
+        title="Tour & Taxi Price Calculator | Instant Quote | BCH Group",
         description=f"Work out the price of your Ireland day tour, multi-day trip or Dublin Airport transfer instantly. Per-vehicle prices for up to {MAX_PASSENGERS} passengers.",
-        body=body, extra_js=f'\n  <script src="{root}{asset("js/calculator.js")}"></script>')}
+        body=body, extra_js=f'\n  <script src="{root}{asset("js/fares.js")}"></script>\n  <script src="{root}{asset("js/calculator.js")}"></script>')}
 
 
 def build_destinations():
@@ -813,23 +933,32 @@ def build_destinations():
         items = [t for t in published("day") if t["area"] == area]
         if not items:
             continue
-        cards = "\n".join(f"""        <a class="dest-card" href="tours/{t['slug']}.html">
-          <span class="tour-region">{E(t['region'])}</span>
-          <h3>{E(t['name'])}</h3>
-          <p>{E(t['desc'])}</p>
-          <span class="dest-meta"><span>From Dublin: {E(t['drive'])}</span><strong>{price_label(t)}</strong></span>
-        </a>""" for t in items)
-        groups.append(f"""      <div class="dest-group">
-        <h2 class="dest-area">{E(area)}</h2>
+        def card(t):
+            img = TOUR_PHOTO.get(t["slug"])
+            media = (f'<img class="dest-img" src="{E(img)}" alt="" loading="lazy">' if img else "")
+            return f"""        <a class="dest-card{' has-photo' if img else ''}" href="tours/{t['slug']}.html">
+          {media}<span class="dest-chips"><span>{E(t['drive'])} from Dublin</span><span>{price_label(t)}</span></span>
+          <span class="dest-text">
+            <span class="tour-region">{E(t['region'])}</span>
+            <h3>{E(t['name'])}</h3>
+            <p>{E(t['desc'])}</p>
+          </span>
+        </a>"""
+        cards = "\n".join(card(t) for t in items)
+        aid = "area-" + re.sub(r"[^a-z0-9]+", "-", area.lower()).strip("-")
+        groups.append((area, aid, f"""      <div class="dest-group" id="{aid}">
+        <h2 class="dest-area">{E(area)} <small>{len(items)} {'trip' if len(items) == 1 else 'trips'}</small></h2>
         <div class="dest-grid">
 {cards}
         </div>
-      </div>""")
+      </div>"""))
+    jump = "".join(f'<a href="#{aid}">{E(area)}</a>' for area, aid, _ in groups)
     body = page_hero(root, crumbs, T("dest.title"), T("dest.lead")) + f"""
 
     <section class="section">
       <div class="wrap">
-{chr(10).join(groups)}
+        <nav class="dest-jump" aria-label="Regions">{jump}</nav>
+{chr(10).join(g for _, _, g in groups)}
         <p class="tours-note">{T("dest.note_before")} <a href="index.html#booking">Ask us</a>{T("dest.note_after")}</p>
       </div>
     </section>
@@ -838,7 +967,7 @@ def build_destinations():
     return {"destinations.html": page(
         root=root, active="tours", path="destinations.html",
         jsonld=[breadcrumb_ld([("Home", ""), ("Destinations", "destinations.html")])],
-        title="Ireland Destination Guide: Day Trips & Driving Times from Dublin | BCH Taxi",
+        title="Ireland Destination Guide: Day Trips & Driving Times from Dublin | BCH Group",
         description="Where to go in Ireland and how far it is from Dublin: "
         + ", ".join(sample_names(published("day"), 5)) + " and more, with private tour prices.",
         body=body)}
@@ -878,7 +1007,7 @@ def build_blog():
 {cta_band(root)}"""
     out["blog.html"] = page(root=root, active="blog", path="blog.html",
                             jsonld=[breadcrumb_ld([("Home", ""), ("Blog", "blog.html")])],
-                            title="Ireland Travel Guides & Taxi Tips | BCH Taxi Blog",
+                            title="Ireland Travel Guides & Taxi Tips | BCH Group Blog",
                             description="Practical guides to day trips from Dublin, Dublin Airport transfers, accessible travel and planning a road trip around Ireland.",
                             body=body)
 
@@ -913,11 +1042,11 @@ def build_blog():
         ld = [{
             "@context": "https://schema.org", "@type": "BlogPosting",
             "headline": p["title"], "description": p["summary"], "datePublished": p["date"],
-            "author": {"@type": "Organization", "name": "BCH Taxi"},
-            "publisher": {"@type": "Organization", "name": "BCH Taxi"},
+            "author": {"@type": "Organization", "name": "BCH Group"},
+            "publisher": {"@type": "Organization", "name": "BCH Group"},
         }, breadcrumb_ld([("Home", ""), ("Blog", "blog.html"), (p["title"], f"blog/{p['slug']}.html")])]
         out[f"blog/{p['slug']}.html"] = page(root=root, active="blog", path=f"blog/{p['slug']}.html", jsonld=ld,
-                                             title=f"{p['title']} | BCH Taxi", description=p["summary"], body=body)
+                                             title=f"{p['title']} | BCH Group", description=p["summary"], body=body)
     return out
 
 
@@ -934,7 +1063,7 @@ def vehicle_image(v, root):
     if not path and isinstance(v["slug"], str) and _SLUG_RE.match(v["slug"]):
         rel = f"images/fleet-{v['slug']}.jpg"
         if (ROOT_DIR / rel).is_file():
-            path = rel
+            path = asset(rel)   # hashed: a replaced photo reaches cached browsers
     return root + path if path else ""
 
 
@@ -960,31 +1089,30 @@ def vehicle_specs(v):
 
 
 def vehicle_card(v, root):
+    """Fleet page: one full-width spec sheet per vehicle."""
     feats = "".join(f"<li>{E(f)}</li>" for f in v["features"])
-    note = f'<p class="fleet-note">{E(v["price_note"])}</p>' if v["price_note"] else "<span></span>"
     example = f'<p class="tour-meta">{E(v["example"])}</p>' if v["example"] else ""
     desc = f'<p class="tour-desc">{E(v["desc"])}</p>' if v["desc"] else ""
-    return f"""      <article class="tour-card fleet-card" id="{E(v['slug'])}">
-        {vehicle_media(v, root)}
-        <div class="tour-body">
-          <h3>{E(v['name'])}</h3>
+    feat_list = f'<ul class="check-list">{feats}</ul>' if feats else ""
+    return f"""      <article class="fleet-sheet fleet-card" id="{E(v['slug'])}">
+        <div class="fleet-sheet-media">{vehicle_media(v, root)}</div>
+        <div class="fleet-sheet-body">
+          <h2>{E(v['name'])}</h2>
           {example}
-          {vehicle_specs(v)}
           {desc}
-          <ul class="check-list">{feats}</ul>
-        </div>
-        <div class="tour-foot">
-          {note}
+          {vehicle_spec_grid(v)}
+          {feat_list}
           <a class="btn btn-primary" href="{root}index.html?vehicle={quote(v['slug'])}#booking">{T("fleet.book_button")}</a>
         </div>
       </article>"""
 
 
 def vehicle_mini(v, root):
-    return f"""        <a class="fleet-mini" href="{root}fleet.html">
+    return f"""        <a class="fleet-mini" href="{root}fleet.html#{E(v['slug'])}">
           {vehicle_media(v, root, "mini-img")}
-          <strong>{E(v['name'])}</strong>
-          {vehicle_specs(v)}
+          <span class="mini-body"><strong>{E(v['name'])}</strong>
+          {vehicle_specs(v)}</span>
+          <span class="mini-go" aria-hidden="true"><span class="i-arrow"></span></span>
         </a>"""
 
 
@@ -995,11 +1123,11 @@ def build_fleet():
         f'      <p class="tours-note">{T("fleet.empty")}</p>'
     fleet_faq, fleet_ld = faq_block("fleet", 4, "fleet.faq_title")
     body = page_hero(root, [("Home", "index.html"), ("Fleet", None)],
-                     T("fleet.title"), T("fleet.lead"), photo="images/hero.jpg") + f"""
+                     T("fleet.title"), T("fleet.lead"), photo="images/hero-van.jpg") + f"""
 
     <section class="section">
       <div class="wrap">
-        <div class="fleet-grid tours-grid">
+        <div class="fleet-grid fleet-sheets">
 {cards}
         </div>
       </div>
@@ -1011,12 +1139,12 @@ def build_fleet():
     return {"fleet.html": page(
         root=root, active="fleet", path="fleet.html",
         jsonld=[breadcrumb_ld([("Home", ""), ("Fleet", "fleet.html")]), fleet_ld],
-        title="Our Fleet: Saloon, MPV, 8-Seater Van & Minibus | BCH Taxi",
+        title="Our Fleet: Saloon, MPV, 8-Seater Van & Minibus | BCH Group",
         description=texts.raw("fleet.description"), body=body)}
 
 
 def enquiry_form(form_id, *, subject, subject_field, kind, fields, button_key, legal_key):
-    """A FormSubmit enquiry form (sent by js/main.js). `fields` is a list of
+    """An enquiry form (sent by js/main.js to /api/enquiry). `fields` is a list of
     (name, label, type, required, extra) with type text/email/tel/textarea/select."""
     dial = re.search(r'<select name="dial".*?</select>', MODAL, re.S).group(0)
     rows = []
@@ -1153,7 +1281,7 @@ def build_business():
     chauffeur = service_cards(root, "business", [
         ("c1", "images/band-airport.jpg", "Airport transfer", "", None),
         ("c2", None, corp, "", "clock"),
-        ("c3", "images/hero.jpg", corp, "", None),
+        ("c3", "images/hero-van.jpg", corp, "", None),
         ("c4", "images/photo-events.jpg", corp, "", None),
         ("c5", "images/photo-intercity.jpg", "Point-to-point", intercity, None),
     ], "business.book_button")
@@ -1242,7 +1370,7 @@ def build_business():
     return {"business.html": page(
         root=root, active="business", path="business.html",
         jsonld=[breadcrumb_ld([("Home", ""), ("Business", "business.html")]), faq_ld],
-        title="Business Travel, Chauffeur & Staff Transport | BCH Taxi",
+        title="Business Travel, Chauffeur & Staff Transport | BCH Group",
         description=texts.raw("business.description"), body=body)}
 
 
@@ -1311,7 +1439,7 @@ def build_partners():
     return {"partners.html": page(
         root=root, active="partners", path="partners.html",
         jsonld=[breadcrumb_ld([("Home", ""), ("Partners", "partners.html")]), faq_ld],
-        title="Partner With BCH Taxi | Hotels, Agents & Event Planners",
+        title="Partner With BCH Group | Hotels, Agents & Event Planners",
         description=texts.raw("partners.description"), body=body)}
 
 
@@ -1338,12 +1466,13 @@ def build_help():
     faq_ld = {"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [
         {"@type": "Question", "name": texts.raw(q),
          "acceptedAnswer": {"@type": "Answer", "text": texts.raw(a)}} for q, a in pairs]}
-    wa = f"{WHATSAPP}?text={quote('Hi BCH Taxi, I need to change a booking.')}"
+    wa = f"{WHATSAPP}?text={quote('Hi BCH Group, I need to change a booking.')}"
     hrefs = ["#faq", "#faq", "fleet.html#faq", "business.html#faq", "partners.html#faq", "#contact"]
     topics = "".join(f'<li><a href="{hrefs[i] if i < len(hrefs) else "#faq"}">{t}</a></li>'
                      for i, t in enumerate(T_lines("help.topics")))
-    # The admin's "Taxi photo" slot (our own van) leads the Help page.
-    van = SLOT_PHOTO.get("taxi") or local_photo("images/taxi.jpg")
+    # The admin's "Taxi photo" slot (our own van) leads the Help page. The
+    # default is a plain Irish road: the old stock van carried another firm's branding.
+    van = SLOT_PHOTO.get("taxi") or local_photo("images/photo-commute.jpg")
     body = page_hero(root, [("Home", "index.html"), ("Help", None)],
                      T("help.title"), T("help.lead"), slot_photo=van, split=True,
                      extra=f'\n      <ul class="jump-links help-topics" aria-label="{T("help.topics_title")}">{topics}</ul>') + f"""
@@ -1362,7 +1491,7 @@ def build_help():
           <ul class="help-contact">
             <li><a class="btn btn-primary" href="tel:{E(PHONE)}">Call {E(PHONE_DISPLAY)}</a></li>
             <li><a class="btn btn-quiet" href="{E(WHATSAPP)}" target="_blank" rel="noopener">WhatsApp</a></li>
-            <li><a class="btn btn-quiet" href="mailto:{E(EMAIL)}">{E(EMAIL)}</a></li>
+            <li><a class="btn btn-quiet" href="mailto:{E(EMAIL)}">{E(EMAIL)}</a></li>{facebook_item("btn btn-quiet", "            ")}{review_item("btn btn-quiet", "            ")}
           </ul>
           <h2 class="h-gap">{T("help.changes_title")}</h2>
           <p>{T("help.changes_text")}</p>
@@ -1373,8 +1502,78 @@ def build_help():
     return {"help.html": page(
         root=root, active="help", path="help.html",
         jsonld=[breadcrumb_ld([("Home", ""), ("Help", "help.html")]), faq_ld],
-        title="Help Centre: Booking, Payment & Questions | BCH Taxi",
+        title="Help Centre: Booking, Payment & Questions | BCH Group",
         description=texts.raw("help.description"), body=body)}
+
+
+# ── Legal pages ──────────────────────────────────────────────────────────────
+
+LEGAL_PAGES = {
+    "terms": ("terms.html", "Terms &amp; conditions", "Terms & Conditions",
+              "The terms for booking a trip with BCH Group: bookings, prices, payment, cancellations and safety."),
+    "privacy": ("privacy.html", "Privacy policy", "Privacy Policy",
+                "How BCH Group uses the personal details you give us when you book or send an enquiry."),
+}
+
+
+def _contact_links(escaped):
+    """Turn [email] and [phone] in escaped legal text into contact links."""
+    return (escaped.replace("[email]", f'<a href="mailto:{E(EMAIL)}">{E(EMAIL)}</a>')
+                   .replace("[phone]", f'<a href="tel:{E(PHONE)}">{E(PHONE_DISPLAY)}</a>'))
+
+
+def _paragraphs(key):
+    return "\n".join(f"        <p>{_contact_links(texts.esc(p.strip()))}</p>"
+                     for p in re.split(r"\n\s*\n", texts.raw(key)) if p.strip())
+
+
+def build_photo_credits():
+    credits = photo_credits()
+    if not credits:
+        return {}
+    rows = "\n".join(
+        f'        <li><strong>{E(name)}</strong>: photo by {E(c["author"])}, '
+        f'<a href="{E(c["source"])}" target="_blank" rel="noopener nofollow">{E(c["license"])}</a>, via Wikimedia Commons. Cropped and resized.</li>'
+        for name, c in credits)
+    body = page_hero("", [("Home", "index.html"), ("Photo credits", None)], "Photo credits",
+                     "Some tour photos are shared by their photographers under Creative Commons licences. Thank you to:") + f"""
+
+    <section class="section">
+      <div class="wrap legal">
+      <ul class="credit-list">
+{rows}
+      </ul>
+      </div>
+    </section>"""
+    return {"photo-credits.html": page(root="", path="photo-credits.html", title="Photo credits | BCH Group",
+                                       description="Credits for the tour photos used on this site.", body=body,
+                                       jsonld=[breadcrumb_ld([("Home", ""), ("Photo credits", "photo-credits.html")])])}
+
+
+def build_legal():
+    out = {}
+    for slug, (path, h1, title, desc) in LEGAL_PAGES.items():
+        _, sections = texts.LEGAL[slug]
+        body_secs = "\n".join(
+            f"""      <section class="legal-section">
+        <h2>{T(f"{slug}.s{n}_title")}</h2>
+{_paragraphs(f"{slug}.s{n}_text")}
+      </section>""" for n in range(1, len(sections) + 1))
+        facts = company_details()
+        company = (f'\n      <p class="legal-company">{" · ".join(E(f) for f in facts)}</p>'
+                   if facts else "")
+        name = h1.replace("&amp;", "&")
+        body = page_hero("", [("Home", "index.html"), (name, None)], h1,
+                         f'Last updated {T(f"{slug}.updated")}') + f"""
+
+    <section class="section">
+      <div class="wrap legal">{company}
+{body_secs}
+      </div>
+    </section>"""
+        out[path] = page(root="", path=path, title=f"{title} | BCH Group", description=desc, body=body,
+                         jsonld=[breadcrumb_ld([("Home", ""), (name, path)])])
+    return out
 
 
 # ── index.html regions ───────────────────────────────────────────────────────
@@ -1386,18 +1585,6 @@ def replace_region(s, name, content):
     return pat.sub(lambda m: m.group(1) + "\n" + content + m.group(3), s, count=1)
 
 
-def sync_faq_jsonld(s):
-    """Keep the FAQ structured data in step with edited FAQ questions/answers."""
-    for key, default in texts.template_texts(s).items():
-        if key.startswith(("home.faq_question_", "home.faq_answer_")) and texts.raw(key) != default:
-            old = _json_inline(default)[1:-1]
-            if old not in s:
-                raise BuildError([f"FAQ structured data no longer contains {key}"],
-                                 "index.html template")
-            s = s.replace(old, _json_inline(texts.raw(key))[1:-1], 1)
-    return s
-
-
 def apply_index_photos(s):
     """Swap in uploaded hero / logo photos on index.html (no-op if unset).
     The taxi photo slot is used by the Help page header (build_help)."""
@@ -1407,12 +1594,12 @@ def apply_index_photos(s):
         s = re.sub(r'<meta property="og:image" content="[^"]*">',
                    lambda m: f'<meta property="og:image" content="{url}">', s, count=1)
         s = re.sub(r'"image": "[^"]*"', lambda m: f'"image": "{url}"', s, count=1)
-        s = s.replace('<link rel="preload" as="image" href="images/hero.jpg">',
+        s = s.replace('<link rel="preload" as="image" href="images/hero-van.jpg">',
                       f'<link rel="preload" as="image" href="{E(hero)}">')
         s = s.replace("</head>", f"  <style>.hero-bg{{background-image:url('{E(hero)}')}}</style>\n</head>", 1)
     if logo:
         url = photo_url("logo", "", "")
-        s = s.replace('<link rel="apple-touch-icon" href="images/logo.svg">',
+        s = s.replace('<link rel="apple-touch-icon" href="images/logo-500.png">',
                       f'<link rel="apple-touch-icon" href="{E(logo)}">')
         s = re.sub(r'"logo": "[^"]*"', lambda m: f'"logo": "{url}"', s, count=1)
     return s
@@ -1476,19 +1663,81 @@ def vehicle_field():
             <p class="card-hint" id="cf-vehicle-hint" aria-live="polite" hidden></p>"""
 
 
-def fleet_strip():
-    vehicles = fleet_published()[:4]
+def from_price(v):
+    """Lowest published tour price, only for the vehicle the fixed prices are for."""
+    if v["slug"] != VAN_SLUG:
+        return None
+    prices = [t["price"] for t in published() if t["price"] is not None]
+    return min(prices) if prices else None
+
+
+_WHEELCHAIR_YES = re.compile(r"wheelchair", re.I)
+_WHEELCHAIR_NO = re.compile(r"\b(not|no|non|without)\b", re.I)
+
+
+def vehicle_spec_grid(v):
+    """Spec sheet: passengers, suitcases, price and access (or a key feature)."""
+    cells = [("Passengers", str(v["passengers"]))]
+    if v["bags"]:
+        cells.append(("Suitcases", str(v["bags"])))
+    price = from_price(v)
+    if price is not None:
+        cells.append(("Price", "Tours from " + eur(price)))
+    elif v["price_note"]:
+        cells.append(("Price", E(v["price_note"])))
+    feats = [f for f in v["features"] if isinstance(f, str) and f.strip()]
+    if any(_WHEELCHAIR_YES.search(f) and not _WHEELCHAIR_NO.search(f) for f in feats):
+        cells.append(("Access", "Ramp"))
+    elif feats:
+        cells.append(("Includes", E(feats[0])))
+    return ('<dl class="spec-grid">' + "".join(
+        f'<div{" class=\"is-num\"" if str(val).isdigit() else ""}><dt>{k}</dt><dd>{val}</dd></div>'
+        for k, val in cells) + "</dl>")
+
+
+def featured_slug(vehicles):
+    slugs = [v["slug"] for v in vehicles]
+    return VAN_SLUG if VAN_SLUG in slugs else slugs[0]
+
+
+def fleet_showcase():
+    """Homepage fleet: one featured vehicle with its spec sheet, tabs for the rest."""
+    vehicles = fleet_published()
     if not vehicles:
         return ""
-    minis = "\n".join(vehicle_mini(v, "") for v in vehicles)
+    featured = featured_slug(vehicles)
+    items = []
+    for v in vehicles:
+        cls = "showcase-item is-featured" if v["slug"] == featured else "showcase-item"
+        example = f'<p class="showcase-example">{E(v["example"])}</p>' if v["example"] else ""
+        items.append(f"""        <article class="{cls}" id="sc-{E(v['slug'])}" data-vehicle="{E(v['slug'])}">
+          <div class="showcase-media">{vehicle_media(v, "", "showcase-img")}</div>
+          <div class="showcase-body">
+            <h3>{E(v['name'])}</h3>
+            {example}
+            {vehicle_spec_grid(v)}
+            <a class="btn btn-primary" href="index.html?vehicle={quote(v['slug'])}#booking">{T("fleet.book_button")}</a>
+          </div>
+        </article>""")
+    tabs = ""
+    if len(vehicles) > 1:
+        buttons = "".join(
+            f'<button type="button" role="tab" data-vehicle="{E(v["slug"])}" aria-controls="sc-{E(v["slug"])}"'
+            f' aria-selected="{"true" if v["slug"] == featured else "false"}">'
+            f'{E(v["name"])}<small>{v["passengers"]} seats'
+            + (f' · {v["bags"]} bags' if v["bags"] else "") + "</small></button>"
+            for v in vehicles)
+        tabs = (f'\n      <div class="showcase-tabs" role="tablist" aria-label="Vehicles" hidden>'
+                f'<span class="tab-ink" aria-hidden="true"></span>{buttons}</div>')
     return f"""  <section class="section fleet-strip" id="fleet-strip">
     <div class="wrap">
       <div class="section-head">
         <h2>{T("home.fleet_title")}</h2>
         <p>{T("home.fleet_intro")}</p>
       </div>
-      <div class="fleet-strip-grid">
-{minis}
+{tabs}
+      <div class="showcase">
+{chr(10).join(items)}
       </div>
       <p class="tours-foot"><a class="link-strong" href="fleet.html">{T("home.fleet_link")}</a></p>
     </div>
@@ -1520,13 +1769,15 @@ def teasers():
 
 def build_index(out_dir):
     s = texts.dyn_template(TEMPLATE_INDEX.read_text())
-    s = sync_faq_jsonld(s)
     s = replace_region(s, "nav", nav("", is_index=True, active="personal"))
+    if SLOT_PHOTO.get("hero"):
+        # The opening film ends on the default hero photo; with the owner's own photo it would jump.
+        s = replace_region(s, "intro-head", "")
+        s = replace_region(s, "intro", "")
     s = replace_region(s, "vehicle-field", vehicle_field())
-    s = replace_region(s, "fleet-strip", fleet_strip())
+    s = replace_region(s, "fleet-strip", fleet_showcase())
     s = replace_region(s, "teasers", teasers())
-    s = replace_region(s, "faq-more", f'<a class="link-strong" href="help.html">{T("home.faq_all")}</a>')
-    s = replace_region(s, "tours-grid", "\n".join(tour_card(t, "") for t in published()))
+    s = replace_region(s, "tours-grid", "\n".join(tour_card(t, "") for t in published()) + "\n" + build_card(""))
     s = replace_region(s, "fare-data", fare_data())
     s = replace_region(s, "tour-options", tour_options())
     for band in BANDS:
@@ -1541,11 +1792,11 @@ def build_index(out_dir):
     s = apply_index_photos(s)
     if SITE_URL:
         base = SITE_URL.rstrip("/")
-        s = s.replace('<meta property="og:image" content="images/hero.jpg">',
-                      f'<meta property="og:image" content="{base}/images/hero.jpg">')
+        s = s.replace('<meta property="og:image" content="images/hero-van.jpg">',
+                      f'<meta property="og:image" content="{base}/images/hero-van.jpg">')
         s = re.sub(r'\n  <link rel="canonical"[^>]*>', '', s)
         s = s.replace('<meta name="robots"', f'<link rel="canonical" href="{base}/">\n  <meta name="robots"', 1)
-        s = s.replace('"image": "images/hero.jpg"', f'"image": "{base}/images/hero.jpg"').replace('"logo": "images/logo.svg"', f'"logo": "{base}/images/logo.svg"')
+        s = s.replace('"image": "images/hero-van.jpg"', f'"image": "{base}/images/hero-van.jpg"').replace('"logo": "images/logo-500.png"', f'"logo": "{base}/images/logo-500.png"')
     s = replace_region(s, "modal", "  " + MODAL)
     s = replace_region(s, "fab", "  " + FAB)
     s = replace_region(s, "footer", footer("", is_index=True))
@@ -1558,6 +1809,10 @@ def build_index(out_dir):
                   config_script("") + f'\n  <script src="{asset("js/fares.js")}"></script>'
                   f'\n  <script src="{asset("js/places.js")}"></script>'
                   f'\n  <script src="{asset("js/main.js")}"></script>')
+    if FACEBOOK:   # tell search engines which Facebook page is ours
+        s = s.replace('  "@type": "TaxiService",\n  "name": "BCH Group",\n',
+                      '  "@type": "TaxiService",\n  "name": "BCH Group",\n'
+                      f'  "sameAs": [{_json_inline(FACEBOOK)}],\n', 1)
     (out_dir / "index.html").write_text(texts.replace_markers(s))
 
 
@@ -1612,7 +1867,7 @@ def build_site(content, out_dir, extra_files=None):
 
     pages = {}
     for builder in (build_tour_pages, build_tours_hub, build_pub_tours, build_golf_trips, build_multi_day, build_calculator, build_destinations, build_blog,
-                    build_fleet, build_business, build_partners, build_help):
+                    build_fleet, build_business, build_partners, build_help, build_legal, build_photo_credits):
         pages.update(builder())
     for rel, text in pages.items():
         target = out_dir / rel
@@ -1649,7 +1904,7 @@ def build_site(content, out_dir, extra_files=None):
 
 def main(argv=None):
     import argparse
-    ap = argparse.ArgumentParser(description="Build the BCH Taxi site.")
+    ap = argparse.ArgumentParser(description="Build the BCH Group site.")
     ap.add_argument("--out", default=str(ROOT_DIR / "dist"), help="output directory (default: dist/)")
     args = ap.parse_args(argv)
     out = Path(args.out)

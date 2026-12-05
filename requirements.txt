@@ -4,3 +4,4 @@ psycopg[binary]==3.3.6
 psycopg-pool==3.3.3
 Pillow==13.0.0
 pillow-heif==1.8.1
+tzdata==2025.2

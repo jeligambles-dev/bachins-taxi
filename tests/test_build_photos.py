@@ -19,26 +19,26 @@ def test_hero_slot_used(tmp_path):
     assert ".hero-bg{background-image:url('uploads/abc.jpg')}" in s
     assert '<link rel="preload" as="image" href="uploads/abc.jpg">' in s
     assert re.search(r'og:image" content="[^"]*uploads/abc\.jpg"', s)
-    assert '"image": "images/hero.jpg"' not in s
-    assert "images/hero.jpg" not in s.split("</head>")[0].replace(
-        "web-production-95242.up.railway.app/images/hero.jpg", "")
+    assert '"image": "images/hero-van.jpg"' not in s
+    assert "images/hero-van.jpg" not in s.split("</head>")[0].replace(
+        "www.bchgroup.ie/images/hero-van.jpg", "")
     # sub-pages: og:image with the site URL prefix
     sub = (tmp_path / "tours/ring-of-kerry.html").read_text()
     assert re.search(r'og:image" content="https?://[^"]*/uploads/abc\.jpg"', sub)
 
 
-def test_hero_slot_relative_without_site_url(tmp_path):
-    c = merge(default_content(), {"photo_slots": {"hero": "p1"},
-                                  "settings": {"site_url": ""}})
+def test_hero_slot_relative_without_site_url(tmp_path, monkeypatch):
+    monkeypatch.setattr(build, "CANONICAL_URL", "")
+    c = merge(default_content(), {"photo_slots": {"hero": "p1"}})
     c["_photos"] = {"p1": "uploads/abc.jpg"}
     _build_with_uploads(tmp_path, c, ["uploads/abc.jpg"])
     sub = (tmp_path / "tours/ring-of-kerry.html").read_text()
     assert 'og:image" content="../uploads/abc.jpg"' in sub
 
 
-def test_hero_slot_absolute_with_site_url(tmp_path):
-    c = merge(default_content(), {"photo_slots": {"hero": "p1"},
-                                  "settings": {"site_url": "https://x.example/"}})
+def test_hero_slot_absolute_with_site_url(tmp_path, monkeypatch):
+    monkeypatch.setattr(build, "CANONICAL_URL", "https://x.example/")
+    c = merge(default_content(), {"photo_slots": {"hero": "p1"}})
     c["_photos"] = {"p1": "uploads/abc.jpg"}
     _build_with_uploads(tmp_path, c, ["uploads/abc.jpg"])
     s = (tmp_path / "index.html").read_text()
@@ -83,7 +83,7 @@ def test_no_photo_unchanged(tmp_path):
     build.build_site(merge(default_content(), {}), tmp_path)
     for p in tmp_path.rglob("*.html"):
         assert "uploads/" not in p.read_text(), p
-    assert "images/taxi.jpg" in (tmp_path / "help.html").read_text()
+    assert "images/photo-commute.jpg" in (tmp_path / "help.html").read_text()
 
 
 def test_missing_or_invalid_photo_ids_are_unset(tmp_path):
@@ -126,3 +126,19 @@ def test_script_breakout_escaped(tmp_path):
     for p in tmp_path.rglob("*.html"):
         assert "</script><i>" not in p.read_text(), p
     assert "\\u003c/script" in (tmp_path / "price-calculator.html").read_text()
+
+
+def test_intro_film_on_default_hero(tmp_path):
+    build.build_site(default_content(), tmp_path)
+    s = (tmp_path / "index.html").read_text()
+    assert "intro-video" in s and "images/intro/intro-wide.mp4" in s
+    assert "classList.add('has-intro')" in s.split("</head>")[0]
+
+
+def test_intro_film_dropped_with_owner_hero(tmp_path):
+    # The film ends on the default hero photo, so an uploaded hero switches it off.
+    c = merge(default_content(), {"photo_slots": {"hero": "p1"}})
+    c["_photos"] = {"p1": "uploads/abc.jpg"}
+    _build_with_uploads(tmp_path, c, ["uploads/abc.jpg"])
+    s = (tmp_path / "index.html").read_text()
+    assert "intro-video" not in s and "has-intro" not in s

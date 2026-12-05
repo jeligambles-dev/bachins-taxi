@@ -62,10 +62,8 @@ def logout():
 @bp.get("/")
 @login_required
 def dashboard():
-    from .settings import banner_email
-    c = current_app.extensions["publisher"].content()
-    return render_template("admin/dashboard.html", email_unconfirmed=banner_email(c))
+    return render_template("admin/dashboard.html")
 
 
 # Editor pages register their routes on `bp` when imported.
-from . import fleet, photos, prices, settings, texts, tours  # noqa: E402,F401
+from . import bookings, fleet, photos, prices, settings, texts, tours  # noqa: E402,F401
