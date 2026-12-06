@@ -927,7 +927,8 @@ body.modal-open { overflow: hidden; }
 }
 .has-intro .intro-ui { animation: intro-failsafe-out .3s 9s forwards; }
 .has-intro .hero-frame { animation: intro-failsafe-height 0s 9s forwards; }
-.intro-done .site-nav { animation: intro-down .9s cubic-bezier(.2,.7,.2,1) .3s both; }
+/* backwards, not both: a held transform would make the bar the containing block of the fixed phone menu and squash it to 44px */
+.intro-done .site-nav { animation: intro-down .9s cubic-bezier(.2,.7,.2,1) .3s backwards; }
 .intro-done .hero-intro > * { animation: intro-blur 1.1s cubic-bezier(.2,.7,.2,1) both; }
 .intro-done .hero-intro > :nth-child(1) { animation-delay: .45s; }
 .intro-done .hero-intro > :nth-child(2) { animation-delay: .6s; }
